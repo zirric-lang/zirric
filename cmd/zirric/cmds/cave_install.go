@@ -41,5 +41,5 @@ var caveInstallCmd = &cobra.Command{
 }
 
 func printInstalled(w io.Writer, evt pkgmanager.InstallEvent) {
-	fmt.Fprintf(w, "✓ %s (%s)\n", evt.Dependency.Name, evt.Package.Source())
+	_, _ = fmt.Fprintf(w, "✓ %s (%s)\n", evt.Dependency.Name, evt.Package.Source())
 }

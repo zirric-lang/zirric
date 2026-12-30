@@ -303,6 +303,33 @@ module.exports = {
           ]
         },
         {
+          title: "Terminal",
+          icon: "terminal",
+          collapsible: true,
+          children: [
+            {
+              title: "Terminal",
+              path: "/stdlib/terminal",
+              icon: "terminal"
+            },
+            {
+              title: "TUI",
+              path: "/stdlib/tui",
+              icon: "app-window"
+            },
+            {
+              title: "TUI.Style",
+              path: "/stdlib/tui/style",
+              icon: "palette"
+            },
+            {
+              title: "TUI.Layout",
+              path: "/stdlib/tui/layout",
+              icon: "layout-dashboard"
+            }
+          ]
+        },
+        {
           title: "Serialization",
           icon: "arrow-right-left",
           collapsible: true,
@@ -415,18 +442,6 @@ module.exports = {
       collapsible: true,
       children: [
         {
-          title: "Colors",
-          path: "https://zirric-colors.knabel.dev",
-          icon: "palette",
-          external: true
-        },
-        {
-          title: "UI",
-          path: "https://zirric-ui.knabel.dev",
-          icon: "app-window",
-          external: true
-        },
-        {
           title: "HTML",
           path: "https://code.knabel.dev/zirric-lang/html",
           icon: "code-xml",
@@ -436,12 +451,6 @@ module.exports = {
           title: "MD",
           path: "https://code.knabel.dev/zirric-lang/md",
           icon: "file-text",
-          external: true
-        },
-        {
-          title: "Term",
-          path: "https://code.knabel.dev/zirric-lang/term",
-          icon: "terminal",
           external: true
         }
       ]
@@ -601,7 +610,7 @@ module.exports = {
           path: "/proposals/ZE-025-routines-and-channels"
         },
         {
-          icon: "circle",
+          icon: "circle-check",
           title: "ZE-026 Terminal User Interfaces",
           path: "/proposals/ZE-026-terminal-user-interfaces"
         },

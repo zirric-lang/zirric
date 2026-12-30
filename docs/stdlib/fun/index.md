@@ -16,7 +16,7 @@ import fun
 
 > Composing functions, and streaming through them.
 
-`fun` has two halves. The first composes functions: [`pipe`](#pipe) and [`compose`](#compose) chain them, [`negate`](#negate) and [`flip`](#flip) adjust them, and [`identity`](#identity) and [`constant`](#constant) fill in where an API wants a function and you have a value.
+`fun` has two halves. The first composes functions: [`pipe`](#pipe) and [`compose`](#compose) chain them, [`negate`](#negate), [`flip`](#flip) and [`curry`](#curry) adjust them, and [`identity`](#identity) and [`constant`](#constant) fill in where an API wants a function and you have a value.
 
 The second is [`map`](#map), [`filter`](#filter), [`flatMap`](#flatmap), [`take`](#take), [`skip`](#skip) and [`zip`](#zip) over anything carrying [`prelude.Iterable`](../prelude/index.md#iterable). These are lazy: they build a new iterable and nothing runs until something consumes it — a `for` loop, [`reduce`](#reduce), or any other consumer. That is what lets [`take`](#take) stop an otherwise unbounded sequence.
 
@@ -25,7 +25,7 @@ For the eager equivalents that always walk the whole collection, see [`arrays`](
 ## Contents
 
 - **Data** — [`Zipped`](#zipped)
-- **Functions** — [`compose`](#compose), [`constant`](#constant), [`filter`](#filter), [`flatMap`](#flatmap), [`flip`](#flip), [`identity`](#identity), [`map`](#map), [`negate`](#negate), [`pipe`](#pipe), [`reduce`](#reduce), [`skip`](#skip), [`take`](#take), [`with`](#with), [`zip`](#zip)
+- **Functions** — [`compose`](#compose), [`constant`](#constant), [`curry`](#curry), [`filter`](#filter), [`flatMap`](#flatmap), [`flip`](#flip), [`identity`](#identity), [`map`](#map), [`negate`](#negate), [`pipe`](#pipe), [`reduce`](#reduce), [`skip`](#skip), [`take`](#take), [`with`](#with), [`zip`](#zip)
 
 ---
 
@@ -33,7 +33,7 @@ For the eager equivalents that always walk the whole collection, see [`arrays`](
 
 ### `Zipped` {#zipped}
 
-<small>`fun/fun.zirr:137`</small>
+<small>`fun/fun.zirr:141`</small>
 
 ```zirric
 data Zipped {
@@ -79,9 +79,22 @@ Returns a function that always returns value, ignoring whatever it's called with
 
 ---
 
+### `curry` {#curry}
+
+<small>`fun/fun.zirr:46`</small>
+
+```zirric
+extern fn curry(f: Any) -> fn(Any) -> Any
+```
+
+Returns a function that takes f's first argument and gives back f with that argument bound — a function of the arguments that are left, so curry(add3)(1)(2, 3) is add3(1, 2, 3). Only the first argument is peeled off; the rest stay a single call.
+f is anything callable, a data type's constructor as readily as a function, and how much it takes is read off the value rather than written down here: currying a one-argument f is f itself, and one taking nothing at all is an error.
+
+---
+
 ### `filter` {#filter}
 
-<small>`fun/fun.zirr:67`</small>
+<small>`fun/fun.zirr:71`</small>
 
 ```zirric
 fn filter(v: @Iterable, predicate: fn(Any) -> Bool) -> @Iterable
@@ -93,7 +106,7 @@ Returns a lazy @Iterable containing only the elements of v for which predicate r
 
 ### `flatMap` {#flatmap}
 
-<small>`fun/fun.zirr:80`</small>
+<small>`fun/fun.zirr:84`</small>
 
 ```zirric
 fn flatMap(v: @Iterable, transform: fn(Any) -> @Iterable) -> @Iterable
@@ -129,7 +142,7 @@ Returns v unchanged. Useful wherever an API expects a function but you already h
 
 ### `map` {#map}
 
-<small>`fun/fun.zirr:56`</small>
+<small>`fun/fun.zirr:60`</small>
 
 ```zirric
 fn map(v: @Iterable, transform: fn(Any) -> Any) -> @Iterable
@@ -165,7 +178,7 @@ Combines funs into a single function that applies them in order, left to right, 
 
 ### `reduce` {#reduce}
 
-<small>`fun/fun.zirr:93`</small>
+<small>`fun/fun.zirr:97`</small>
 
 ```zirric
 fn reduce(v: @Iterable, initial: Any, combine: fn(Any, Any) -> Any) -> Any
@@ -177,7 +190,7 @@ Combines v's elements into a single value, starting from initial and applying co
 
 ### `skip` {#skip}
 
-<small>`fun/fun.zirr:121`</small>
+<small>`fun/fun.zirr:125`</small>
 
 ```zirric
 fn skip(v: @Iterable, n: Int) -> @Iterable
@@ -189,7 +202,7 @@ Returns a lazy @Iterable that omits v's first n elements, yielding the rest unch
 
 ### `take` {#take}
 
-<small>`fun/fun.zirr:102`</small>
+<small>`fun/fun.zirr:106`</small>
 
 ```zirric
 fn take(v: @Iterable, n: Int) -> @Iterable
@@ -213,7 +226,7 @@ Applies fun to val and returns the result. Useful for starting a pipe()-style ch
 
 ### `zip` {#zip}
 
-<small>`fun/fun.zirr:146`</small>
+<small>`fun/fun.zirr:150`</small>
 
 ```zirric
 fn zip(a: @Iterable, b: @Iterable) -> @Iterable

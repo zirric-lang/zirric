@@ -2,7 +2,7 @@
 //
 // > Composing functions, and streaming through them.
 //
-// `fun` has two halves. The first composes functions: `pipe` and `compose` chain them, `negate` and `flip` adjust them, and `identity` and `constant` fill in where an API wants a function and you have a value.
+// `fun` has two halves. The first composes functions: `pipe` and `compose` chain them, `negate`, `flip` and `curry` adjust them, and `identity` and `constant` fill in where an API wants a function and you have a value.
 //
 // The second is `map`, `filter`, `flatMap`, `take`, `skip` and `zip` over anything carrying `prelude.Iterable`. These are lazy: they build a new iterable and nothing runs until something consumes it — a `for` loop, `reduce`, or any other consumer. That is what lets `take` stop an otherwise unbounded sequence.
 //

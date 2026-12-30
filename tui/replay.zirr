@@ -1,0 +1,40 @@
+mod code.knabel.dev.zirric_lang.zirric.tui
+
+import arrays
+import terminal
+
+// What a replay recorded.
+data Trace {
+	// The model after the last message.
+	model
+	// The frame drawn after every step, in order.
+	frames: [String]
+	// Every effect the program produced, `start`'s first.
+	effects: [Effect]
+	// Whether a `Quit` was among them.
+	quit: Bool
+}
+
+// Runs the same steps `run` would, in the same order — `start`, then `Resize(size)`, then each message — and records what the program answered.
+// It performs no effect: it starts no routine and needs no timer, so a replay is a pure function of its arguments. A `Call` is recorded rather than called, an `After` recorded rather than waited for, a `Stream` recorded rather than run. Messages after a `Quit` are ignored.
+fn replay(program: Program, size: terminal.Size, messages: [Any]) -> Trace {
+	var model = program.start.model
+	var frames = []
+	var effects = program.start.effects
+	var quit = _quits(program.start.effects)
+	for message <- arrays.concat([[terminal.Resize(size.width, size.height)], messages]) {
+		if quit {
+			break
+		}
+		const next = _step(program, model, message)
+		model = next.model
+		frames = append(frames, program.view(model))
+		effects = arrays.concat([effects, next.effects])
+		quit = _quits(next.effects)
+	}
+	return Trace(model, frames, effects, quit)
+}
+
+fn _quits(effects: [Effect]) -> Bool {
+	arrays.contains(effects, Quit())
+}

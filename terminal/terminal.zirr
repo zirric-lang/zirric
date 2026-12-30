@@ -1,0 +1,92 @@
+mod code.knabel.dev.zirric_lang.zirric.terminal
+
+// Provides a terminal, so that code can require one instead of reaching for os directly.
+attr HasTerminal {
+	// Returns the terminal this value provides.
+	terminal(self: @HasTerminal) -> Terminal
+}
+
+// What a terminal reports. A program receives these as messages and tells them apart with `case is`.
+union Event {
+	// A key was pressed.
+	data Key {
+		// The one canonical name for the key, which is what a `switch` matches.
+		name: String
+		// What the key inserts, and the empty String for a key that inserts nothing.
+		text: String
+	}
+
+	// Text arrived in one piece, which only happens while `BracketedPaste` is on.
+	data Paste {
+		// The pasted text, escape sequences removed.
+		text: String
+	}
+
+	// A mouse button was used, which only happens while `MouseTracking` is on.
+	data Mouse {
+		// The button: `"left"`, `"middle"`, `"right"`, `"wheelup"`, `"wheeldown"`, `"release"` or `"motion"`.
+		button: String
+		// The column, counted from zero.
+		x: Int
+		// The row, counted from zero.
+		y: Int
+	}
+
+	// The window changed size. Every program also receives one of these as its first message.
+	data Resize {
+		// The new width in cells.
+		width: Int
+		// The new height in cells.
+		height: Int
+	}
+}
+
+// How many cells a terminal has.
+data Size {
+	// The width in cells.
+	width: Int
+	// The height in cells.
+	height: Int
+}
+
+// Something a program asks the terminal for, for as long as it runs.
+union Mode {
+	// Draw on the alternate screen, leaving what was on the screen before untouched.
+	data FullScreen
+	// Report mouse buttons and motion as `Mouse` events.
+	data MouseTracking
+	// Report a paste as one `Paste` event rather than as the keys it is made of.
+	data BracketedPaste
+}
+
+// What styling reaches the screen, from least to most.
+// It is a union rather than a `Bool` because the answer has two independent parts: how many colors the terminal shows, and whether it wants color at all. `NO_COLOR` declines color without declining bold.
+union Palette {
+	// No escape sequences at all, which is what `TERM=dumb` understands.
+	data Plain
+	// Text attributes, no colors.
+	data Monochrome
+	// The sixteen colors a terminal chooses itself.
+	data Ansi16
+	// The 256 colors, of which 16 to 255 have fixed values.
+	data Ansi256
+	// Exact 24-bit color.
+	data TrueColor
+}
+
+// The capability to own a terminal: to put it in raw mode, read decoded events from it, and write to it.
+// Each field has a matching module function taking the terminal first, which is the way to call it: `next` and `write` are switch points there, whatever terminal they are given.
+data Terminal {
+	// Takes the terminal over with the given modes, always in raw mode and with the cursor hidden.
+	enter: fn([Mode]) -> Result
+	// Gives the terminal back as it was found.
+	leave: fn() -> Void
+	// The terminal's size right now.
+	size: fn() -> Size
+	// The next event, or `None()` once input has ended.
+	next: fn() -> Event?
+	// Writes text as one piece.
+	write: fn(String) -> Void
+	// What styling reaches the screen. The terminal only reports it; what is written is never changed on the way through.
+	palette: fn() -> Palette
+}

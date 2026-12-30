@@ -1,0 +1,42 @@
+mod code.knabel.dev.zirric_lang.zirric.tui.style._t
+
+import tests { Test }
+import tests.assert
+import tui.style
+
+@Test()
+fn testPaintLeavesTextAloneWhenNothingIsSet() {
+	assert.equal("plain", style.paint("plain", []))
+}
+
+@Test()
+fn testPaintWritesEveryLookAsOneSequence() {
+	assert.equal("\x1b[1;38;5;6mtitle\x1b[0m", style.paint("title", [style.Bold(), style.Fg(style.cyan)]))
+}
+
+@Test()
+fn testPaintWritesAnExactColorAsItsParts() {
+	assert.equal("\x1b[48;2;10;20;30mcell\x1b[0m", style.paint("cell", [style.Bg(style.Rgb(10, 20, 30))]))
+}
+
+@Test()
+fn testPaintResetsAtEachLineEndSoAStyleNeverLeaks() {
+	assert.equal("\x1b[4mone\x1b[0m\n\x1b[4mtwo\x1b[0m", style.paint("one\ntwo", [style.Underline()]))
+}
+
+@Test()
+fn testPlainRemovesWhatPaintWrote() {
+	const looks = [style.Bold(), style.Faint(), style.Italic(), style.Reverse(), style.Fg(style.red)]
+	assert.equal("one\ntwo", style.plain(style.paint("one\ntwo", looks)))
+}
+
+@Test()
+fn testPlainLeavesTextWithoutStylingAlone() {
+	assert.equal("nothing to strip", style.plain("nothing to strip"))
+}
+
+@Test()
+fn testAStyleIsAnArrayAndSoCombinesLikeOne() {
+	const title = [style.Bold()]
+	assert.equal(style.paint("x", [style.Bold(), style.Underline()]), style.paint("x", append(title, style.Underline())))
+}

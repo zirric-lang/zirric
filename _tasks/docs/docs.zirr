@@ -35,8 +35,10 @@ import random
 import ranges
 import results
 import tasks
+import terminal
 import tests
 import time
+import tui
 import yaml
 
 import assert = tests.assert
@@ -45,6 +47,8 @@ import freflect = future.reflect
 import rpackages = reflect.packages
 import runner = tests.runner
 import tap = tests.tap
+import tlayout = tui.layout
+import tstyle = tui.style
 
 // The sections a page is divided into, in the order they appear on it.
 const sections = ["Unions", "Data", "Attributes", "Types", "Functions", "Constants", "Variables", "Other"]
@@ -90,11 +94,15 @@ const documented = arrays.filter([
 	results,
 	strings,
 	tasks,
+	terminal,
 	tests,
 	assert,
 	runner,
 	tap,
 	time,
+	tui,
+	tlayout,
+	tstyle,
 	yaml,
 	], fn(m) { !isTestModule(reflect.moduleName(m)) })
 
@@ -162,6 +170,7 @@ const acronyms = [
 	"json": "JSON",
 	"os": "OS",
 	"tap": "TAP",
+	"tui": "TUI",
 	"yaml": "YAML",
 ]
 

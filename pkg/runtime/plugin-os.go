@@ -46,6 +46,8 @@ func (*OSPlugin) Bind(ctx BindContext, module *ast.SymbolTable, decl *ast.Symbol
 			if !ok {
 				return nil, fmt.Errorf("exit expects Int code, got %s", TypeName(args[0]))
 			}
+			// Nothing after this runs, so a terminal still in raw mode has to be given back here.
+			RestoreTerminals()
 			os.Exit(int(code))
 			return Void{}, nil
 		})
@@ -80,6 +82,10 @@ func (*OSPlugin) Bind(ctx BindContext, module *ast.SymbolTable, decl *ast.Symbol
 	case "timer":
 		return MakeExternFunc(decl, func(caller VMCaller, _ []RuntimeValue) (RuntimeValue, error) {
 			return makeHostTimer(caller)
+		})
+	case "terminal":
+		return MakeExternFunc(decl, func(caller VMCaller, _ []RuntimeValue) (RuntimeValue, error) {
+			return MakeHostTerminal(caller)
 		})
 	case "_nowTimestamp":
 		return MakeExternFunc(decl, func(_ VMCaller, _ []RuntimeValue) (RuntimeValue, error) {

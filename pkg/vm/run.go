@@ -563,6 +563,30 @@ func (vm *VM) runLoop(taskId TaskId, stopIdx int, resumeDepth int, endIp int) er
 			fr.ip += 2
 			callee := vm.pop()
 
+			// A partially applied value is no callable of its own: what fun.curry bound is spliced in beneath the arguments this call pushed, and whatever was curried is then called as if it had been called with all of them. One splice is enough, since binding onto a PartialFunc flattens rather than nests.
+			if partial, ok := callee.(*runtime.PartialFunc); ok {
+				// Counted against what is left to supply rather than against the whole of what was curried, so the numbers are the ones written at the call.
+				if argCount != partial.Arity() {
+					return errWrongArgCount(runtime.CallableName(partial.Fn), partial.Arity(), argCount)
+				}
+				supplied := make([]runtime.RuntimeValue, argCount)
+				for i := argCount - 1; i >= 0; i-- {
+					supplied[i] = vm.pop()
+				}
+				for _, bound := range partial.Bound {
+					if err := vm.push(bound); err != nil {
+						return err
+					}
+				}
+				for _, arg := range supplied {
+					if err := vm.push(arg); err != nil {
+						return err
+					}
+				}
+				argCount += len(partial.Bound)
+				callee = partial.Fn
+			}
+
 			switch callee := callee.(type) {
 			case *runtime.AttributeType:
 				if argCount != callee.Arity() {

@@ -1,0 +1,11 @@
+mod unparsable.thing._t
+
+import tests { Test }
+import tests.assert
+
+@Test()
+fn testAdd() {
+	// `_ = expr` is not Zirric: this module cannot be parsed, and the run must say so.
+	_ = 1
+	assert.equal(2, 1 + 1)
+}

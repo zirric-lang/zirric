@@ -1,0 +1,101 @@
+mod code.knabel.dev.zirric_lang.zirric.tui._t
+
+import co
+import fs
+import terminal
+import tests { Test }
+import tests.assert
+import time
+import tui
+
+@Test()
+fn testEmptyPipeStillLoads() {
+	const fsys = fs.memory()
+	fs.writeString(fsys, "todo.txt", "milk\neggs\n")
+	const script = terminal.scripted(size, [])
+	assert.equal(
+		Ok(Ready(["milk", "eggs"])),
+		tui.run(loader(fsys, "todo.txt"), Ok(script.terminal), co.immediateTimer()),
+	)
+}
+
+@Test()
+fn testAnAnswerStillOnItsWayIsNotDropped() {
+	const fsys = fs.memory()
+	const program = tui.Program(
+		tui.Next("no answer", [tui.Call(fn() {
+			// Gives way a few times, so the terminal's input ends before the answer is sent.
+			for i <- Range(0, 5) {
+				fs.writeString(fsys, "note.txt", "x")
+			}
+			return "the answer arrived"
+		})]),
+		_keepAString,
+		fn(model) { model },
+		[],
+	)
+	const script = terminal.scripted(size, [])
+	assert.equal(Ok("the answer arrived"), tui.run(program, Ok(script.terminal), co.neverTimer()))
+}
+
+@Test()
+fn testInputEndedIsSentOnce() {
+	const program = tui.Program(
+		tui.Next(0, [tui.After(time.milliseconds(1), 3)]),
+		fn(model, msg) {
+			switch msg {
+			case is tui.InputEnded:
+				return tui.keep(model + 1)
+			case is tui.Ticked:
+				// Keeps the loop going for a few more steps after input has ended.
+				return if msg.tag > 0 {
+					tui.Next(model, [tui.After(time.milliseconds(1), msg.tag - 1)])
+				} else {
+					tui.keep(model)
+				}
+			}
+			return tui.keep(model)
+		},
+		fn(model) { "" },
+		[],
+	)
+	const script = terminal.scripted(size, [])
+	assert.equal(Ok(1), tui.run(program, Ok(script.terminal), co.immediateTimer()))
+}
+
+@Test()
+fn testAProgramMayQuitWhenInputEnds() {
+	const program = tui.Program(
+		tui.Next("running", [tui.Stream(fn(ch) {
+			// Never sends and never returns, so only the program's own Quit can end the run.
+			co.receive(co.channel(0))
+			return void
+		})]),
+		fn(model, msg) {
+			switch msg {
+			case is tui.InputEnded:
+				return tui.Next("stopped", [tui.Quit()])
+			}
+			return tui.keep(model)
+		},
+		fn(model) { model },
+		[],
+	)
+	const script = terminal.scripted(size, [])
+	assert.equal(Ok("stopped"), tui.run(program, Ok(script.terminal), co.neverTimer()))
+}
+
+@Test()
+fn testAProgramWithNothingRunningEndsWithoutAQuit() {
+	// The counter never returns Quit for "up", so only the end of input can stop it.
+	const script = terminal.scripted(size, [terminal.key("up"), terminal.key("up")])
+	assert.equal(Ok(2), tui.run(counter, Ok(script.terminal), co.neverTimer()))
+}
+
+fn _keepAString(model, msg) -> tui.Next {
+	switch msg {
+	case is String:
+		return tui.keep(msg)
+	}
+	return tui.keep(model)
+}

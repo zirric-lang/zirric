@@ -3017,7 +3017,13 @@ func (c *Compiler) MainPackageModules() (string, map[string]int) {
 	reserved := make([]registry.LogicalURI, 0, len(uris))
 	for _, uri := range uris {
 		module, err := c.resolver.ResolveModule(context.Background(), uri)
-		if err != nil || module == nil {
+		// A module that does not even parse is reported for the same reason one that does not compile is: dropping it silently leaves a hole in what the package contains, and a test module that vanished this way looked like one holding no tests.
+		if err != nil {
+			c.mainPackageErrs = append(c.mainPackageErrs, fmt.Errorf("module %s of this package does not compile: %w", uri, err))
+			continue
+		}
+		if module == nil {
+			c.mainPackageErrs = append(c.mainPackageErrs, fmt.Errorf("module %s of this package could not be read", uri))
 			continue
 		}
 		canonical := module.Name

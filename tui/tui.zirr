@@ -1,0 +1,76 @@
+mod code.knabel.dev.zirric_lang.zirric.tui
+
+import co
+import terminal
+
+// An interactive terminal program: where it starts, how it answers a message, and how it renders.
+// A program is one value, so it is built in a function, handed a capability, and passed to `run` or `replay` unchanged.
+data Program {
+	// The initial model, and the effects to perform before the first message.
+	start: Next
+	// Receives the current model and one message, and returns what happens next.
+	update: fn(Any, Any) -> Next
+	// Renders a model as text, lines separated by `"\n"`.
+	view: fn(Any) -> String
+	// Asks the terminal for full screen, mouse tracking or bracketed paste.
+	modes: [terminal.Mode]
+}
+
+// What an update answers with: the next model, and what the loop is to do.
+// Zirric has no tuples and needs none — an answer is one value with two fields, which is what lets a test compare a whole step with `==`.
+data Next {
+	// The model the program carries on with.
+	model
+	// What the loop performs before waiting for the next message.
+	effects: [Effect]
+}
+
+// `Next(model, [])`: the common case of an update with nothing to do.
+fn keep(model) -> Next {
+	Next(model, [])
+}
+
+// Something the loop does on a program's behalf.
+// An update never acts; it returns these, and the loop performs them. That is what makes every step comparable and every program replayable.
+union Effect {
+	// Draw the final frame, stop every routine the program started, give the terminal back, and return `Ok(model)` from `run`.
+	data Quit
+
+	// Deliver `Ticked(tag)` once delay has passed on the program's timer.
+	// It fires once: something that repeats, such as a spinner, asks again when it handles the tick.
+	data After {
+		// How long to wait.
+		delay: Duration
+		// What the `Ticked` carries, so two timers tell their ticks apart.
+		tag
+	}
+
+	// Run task in a routine and deliver what it returns as a message. For work with one answer.
+	data Call {
+		// The work, which should answer with a message of the program's own type.
+		task: fn() -> Any
+	}
+
+	// Run body in a routine, as `co.produce` does, and deliver every value it sends as a message. For work with many answers.
+	data Stream {
+		// The work, which receives a channel of its own.
+		body: fn(co.Channel) -> Any
+	}
+
+	// Write text above an inline program, where it scrolls away with the terminal's history.
+	// It is dropped in full screen, where there is no history to write into.
+	data Print {
+		// The text to write.
+		text: String
+	}
+}
+
+// An `After` has fired.
+data Ticked {
+	// The tag the `After` carried.
+	tag
+}
+
+// Standard input has ended, for example because it was a pipe. Sent once, and most programs ignore it.
+// The program decides what it means: one with nothing left to do may return `Quit()`, and a viewer may keep showing its last frame. Either way the loop ends once no routine the program started is still running.
+data InputEnded

@@ -1,0 +1,122 @@
+mod code.knabel.dev.zirric_lang.zirric.tui.layout
+
+import arrays
+import strings
+
+// Where text sits in the space it is given.
+union Align {
+	// At the start of the line.
+	data Start
+	// In the middle, with any odd cell going to the end.
+	data Center
+	// At the end of the line.
+	data End
+}
+
+// The cells one line occupies on screen, escape sequences counting zero.
+// This needs the host's Unicode tables, because neither `len` (bytes) nor `strings.count` (code points) is the width of text on a screen.
+extern fn _cells(line: String) -> Int
+
+// The prefix of one line filling at most width cells, keeping the escape sequences inside it.
+extern fn _cut(line: String, width: Int) -> String
+
+// The cells the widest line of text occupies.
+fn width(text: String) -> Int {
+	var widest = 0
+	for line <- strings.split(text, "\n") {
+		const cells = _cells(line)
+		if cells > widest {
+			widest = cells
+		}
+	}
+	return widest
+}
+
+// The number of lines in text.
+fn height(text: String) -> Int {
+	len(strings.split(text, "\n"))
+}
+
+// text with every line filled up to width, placed according to align. A line already that wide is left alone.
+fn pad(text: String, width: Int, align: Align) -> String {
+	strings.join(for line <- strings.split(text, "\n") { _pad(line, width, align) }, "\n")
+}
+
+// text with every line cut to width, a cut line ending in `"…"`.
+fn truncate(text: String, width: Int) -> String {
+	strings.join(for line <- strings.split(text, "\n") { _truncate(line, width) }, "\n")
+}
+
+// blocks side by side, separated by gap spaces and aligned at the top.
+// Every block but the last holds its width, so a short line in one does not shift the next.
+fn row(blocks: [String], gap: Int) -> String {
+	if len(blocks) == 0 {
+		return ""
+	}
+	const grids = for block <- blocks { strings.split(block, "\n") }
+	const widths = for block <- blocks { width(block) }
+	var rows = 0
+	for grid <- grids {
+		if len(grid) > rows {
+			rows = len(grid)
+		}
+	}
+	const spacer = strings.repeat(" ", gap)
+	var joined = []
+	var index = 0
+	for index < rows {
+		var parts = []
+		var slot = 0
+		for slot < len(grids) {
+			const cell = if index < len(grids[slot]) { grids[slot][index] } else { "" }
+			const held = if slot == len(grids) - 1 { cell } else { _pad(cell, widths[slot], Start()) }
+			parts = append(parts, held)
+			slot = slot + 1
+		}
+		joined = append(joined, strings.join(parts, spacer))
+		index = index + 1
+	}
+	return strings.join(joined, "\n")
+}
+
+// blocks one below the other.
+fn column(blocks: [String]) -> String {
+	strings.join(blocks, "\n")
+}
+
+// A rounded border around text, every line filled up to the widest.
+fn box(text: String) -> String {
+	const inner = width(text)
+	const bar = strings.repeat("─", inner)
+	const framed = for line <- strings.split(text, "\n") { "│" + _pad(line, inner, Start()) + "│" }
+	return strings.join(arrays.concat([["╭" + bar + "╮"], framed, ["╰" + bar + "╯"]]), "\n")
+}
+
+fn _pad(line: String, width: Int, align: Align) -> String {
+	const missing = width - _cells(line)
+	if missing <= 0 {
+		return line
+	}
+	switch align {
+	case is Start:
+		return line + strings.repeat(" ", missing)
+	case is End:
+		return strings.repeat(" ", missing) + line
+	case is Center:
+		const before = missing / 2
+		return strings.repeat(" ", before) + line + strings.repeat(" ", missing - before)
+	}
+}
+
+fn _truncate(line: String, width: Int) -> String {
+	if _cells(line) <= width {
+		return line
+	}
+	if width <= 0 {
+		return ""
+	}
+	if width == 1 {
+		return "…"
+	}
+	return _cut(line, width - 1) + "…"
+}

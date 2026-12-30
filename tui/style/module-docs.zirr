@@ -1,0 +1,29 @@
+// Colors and text attributes as values.
+//
+// > A style names only what it sets.
+//
+// A style is an array of `Look` values, not a `data` type with a field per attribute. Positional construction of eight booleans and two colors would be unreadable; an array names only what it sets, can be reused as a `const`, and is extended like any other array.
+//
+// ```zirric
+// const title = [style.Bold(), style.Fg(style.cyan)]
+// const emphasis = append(title, style.Underline())
+// ```
+//
+// `paint` applies them and resets at each line end, so a style never leaks into what follows. It never asks what the terminal can show: a view is the same string in a test and on a screen.
+//
+// `fit` is what asks. It rewrites every style sequence to what a `terminal.Palette` can show, and `tui.run` calls it once per frame:
+//
+// | Palette        | Colors                                                               | Attributes |
+// | -------------- | -------------------------------------------------------------------- | ---------- |
+// | `Plain()`      | removed                                                              | removed    |
+// | `Monochrome()` | removed                                                              | kept       |
+// | `Ansi16()`     | `Rgb` and `Ansi` above 15 become the nearest of `Ansi(0)`–`Ansi(15)` | kept       |
+// | `Ansi256()`    | `Rgb` becomes the nearest of `Ansi(16)`–`Ansi(255)`                  | kept       |
+// | `TrueColor()`  | unchanged                                                            | kept       |
+//
+// "Nearest" is by distance in RGB against xterm's default values. `Ansi256` maps only into indexes 16 to 255: 0 to 15 follow the user's theme, so what they really look like is unknown and the mapping would guess wrong. `Ansi16` writes the legacy color codes rather than `38;5;<index>`, because a terminal with sixteen colors is the one that may not understand the extended form. Any escape sequence that is not a style is left alone.
+//
+// `plain` is `fit(text, terminal.Plain())`, and exists for tests, which compare text far more often than they compare styles. Because `fit` is pure, each palette is tested with `assert.equal` on strings and no terminal at all.
+//
+// The nine named colors are the terminal's own, so they follow the user's theme. `Rgb` is exact, and ignores it.
+mod code.knabel.dev.zirric_lang.zirric.tui.style

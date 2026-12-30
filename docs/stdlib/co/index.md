@@ -46,7 +46,7 @@ A [`Channel`](#channel-type) is `@Iterable`, which is why a producer and a consu
 
 ### `Selected` {#selected}
 
-<small>`co/co.zirr:48`</small>
+<small>`co/co.zirr:49`</small>
 
 ```zirric
 union Selected {
@@ -70,7 +70,7 @@ What [`select`](#select) found.
 
 ### `Cancelled` {#cancelled}
 
-<small>`co/co.zirr:66`</small>
+<small>`co/co.zirr:67`</small>
 
 ```zirric
 data Cancelled
@@ -82,7 +82,7 @@ The routine was stopped by [`cancel`](#cancel).
 
 ### `Closed` {#closed}
 
-<small>`co/co.zirr:58`</small>
+<small>`co/co.zirr:59`</small>
 
 ```zirric
 data Closed {
@@ -102,7 +102,7 @@ channel is closed and drained, so it will never carry anything again. Drop it fr
 
 ### `Received` {#received}
 
-<small>`co/co.zirr:50`</small>
+<small>`co/co.zirr:51`</small>
 
 ```zirric
 data Received {
@@ -251,7 +251,7 @@ Runs every body at once and returns every result, in the order the bodies were g
 
 ### `cancel` {#cancel}
 
-<small>`co/co.zirr:27`</small>
+<small>`co/co.zirr:28`</small>
 
 ```zirric
 extern fn cancel(s: Scope) -> Void
@@ -264,7 +264,7 @@ Neither the scope's body nor the calling routine is stopped, and buffered values
 
 ### `channel` {#channel-fn}
 
-<small>`co/co.zirr:30`</small>
+<small>`co/co.zirr:31`</small>
 
 ```zirric
 extern fn channel(capacity: Int) -> Channel
@@ -276,7 +276,7 @@ A channel holding up to capacity values. A capacity of 0 makes every send wait f
 
 ### `close` {#close}
 
-<small>`co/co.zirr:41`</small>
+<small>`co/co.zirr:42`</small>
 
 ```zirric
 extern fn close(ch: Channel) -> Void
@@ -362,7 +362,7 @@ The channel is unbuffered, so the producer moves in lockstep with its consumer. 
 
 ### `receive` {#receive}
 
-<small>`co/co.zirr:37`</small>
+<small>`co/co.zirr:38`</small>
 
 ```zirric
 extern fn receive(ch: Channel) -> Option
@@ -374,7 +374,7 @@ Blocks until a value arrives, and returns it as Some. Once the channel is closed
 
 ### `scope` {#scope-fn}
 
-<small>`co/co.zirr:15`</small>
+<small>`co/co.zirr:16`</small>
 
 ```zirric
 extern fn scope(body: fn(Scope) -> Any) -> Any
@@ -382,12 +382,13 @@ extern fn scope(body: fn(Scope) -> Any) -> Any
 
 Runs body with a fresh scope, waits for every routine spawned into it, and returns body's value.
 Nothing outlives the block: a forgotten [`wait`](#wait) never loses work, and no routine is left running behind it.
+A body that unwinds cancels what it started rather than waiting for it, so a program that panicked does not hang on a routine nobody will feed any more.
 
 ---
 
 ### `select` {#select}
 
-<small>`co/co.zirr:45`</small>
+<small>`co/co.zirr:46`</small>
 
 ```zirric
 extern fn select(channels: [Channel]) -> Selected
@@ -400,7 +401,7 @@ Order is priority: visible at the call site and the same in every run. The cost 
 
 ### `send` {#send}
 
-<small>`co/co.zirr:34`</small>
+<small>`co/co.zirr:35`</small>
 
 ```zirric
 extern fn send(ch: Channel, value: Any) -> Void
@@ -425,7 +426,7 @@ Blocks the calling routine for d. The other routines keep running.
 
 ### `spawn` {#spawn}
 
-<small>`co/co.zirr:19`</small>
+<small>`co/co.zirr:20`</small>
 
 ```zirric
 extern fn spawn(s: Scope, body: fn() -> Result) -> Routine
@@ -450,7 +451,7 @@ body's result, or Err(TimedOut(limit)) if it is still running when limit passes.
 
 ### `wait` {#wait}
 
-<small>`co/co.zirr:23`</small>
+<small>`co/co.zirr:24`</small>
 
 ```zirric
 extern fn wait(routine: Routine) -> Result

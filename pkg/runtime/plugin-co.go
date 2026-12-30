@@ -59,6 +59,10 @@ func coScope(caller VMCaller, args []RuntimeValue) (RuntimeValue, error) {
 	}
 	scope := sched.OpenScope(routine)
 	value, bodyErr := caller.CallFunction(args[0], scope)
+	if bodyErr != nil {
+		// An unwinding body cancels what it started: waiting for routines nobody will feed any more is how a program hangs.
+		sched.Cancel(scope)
+	}
 	// Closed either way: leaving routines behind is what a scope exists to prevent.
 	closeErr := sched.CloseScope(scope)
 	if bodyErr != nil {

@@ -1,0 +1,149 @@
+mod code.knabel.dev.zirric_lang.zirric.tui._t
+
+import co
+import strings
+import terminal
+import tests { Test }
+import tests.assert
+import time
+import tui
+import tui.style
+
+@Test()
+fn testRunReturnsTheLastModel() {
+	const script = terminal.scripted(size, [terminal.key("up"), terminal.key("up"), terminal.key("q")])
+	assert.equal(Ok(2), tui.run(counter, Ok(script.terminal), co.neverTimer()))
+}
+
+@Test()
+fn testRunEndsWhenItsInputEnds() {
+	const script = terminal.scripted(size, [terminal.key("up")])
+	assert.equal(Ok(1), tui.run(counter, Ok(script.terminal), co.neverTimer()))
+}
+
+@Test()
+fn testRunReturnsAnErrTerminalUnchanged() {
+	assert.equal(Err("not a terminal"), tui.run(counter, Err("not a terminal"), co.neverTimer()))
+}
+
+@Test()
+fn testRunDrawsEveryFrameAndLeavesTheLastOneOnScreen() {
+	const script = terminal.scripted(size, [terminal.key("up"), terminal.key("q")])
+	tui.run(counter, Ok(script.terminal), co.neverTimer())
+	const written = style.plain(script.output())
+	assert.all([
+		assert.isTrue(strings.contains(written, "Count: 0")),
+		assert.isTrue(strings.contains(written, "Count: 1")),
+	])
+}
+
+@Test()
+fn testACallDeliversItsAnswerAsAMessage() {
+	const program = tui.Program(
+		tui.Next("waiting", [tui.Call(fn() { "loaded" })]),
+		fn(model, msg) {
+			switch msg {
+			case is String:
+				return tui.Next(msg, [tui.Quit()])
+			}
+			return tui.keep(model)
+		},
+		fn(model) { model },
+		[],
+	)
+	assert.equal(Ok("loaded"), tui.run(program, Ok(_patient()), co.neverTimer()))
+}
+
+@Test()
+fn testAnAfterDeliversATickedCarryingItsTag() {
+	const program = tui.Program(
+		tui.Next(0, [tui.After(time.milliseconds(1), "beat")]),
+		fn(model, msg) {
+			switch msg {
+			case is tui.Ticked:
+				return tui.Next(msg.tag, [tui.Quit()])
+			}
+			return tui.keep(model)
+		},
+		fn(model) { "" },
+		[],
+	)
+	assert.equal(Ok("beat"), tui.run(program, Ok(_patient()), co.immediateTimer()))
+}
+
+@Test()
+fn testAStreamDeliversEveryValueItSends() {
+	const program = tui.Program(
+		tui.Next([], [tui.Stream(fn(ch) {
+			co.send(ch, 1)
+			co.send(ch, 2)
+			co.send(ch, 3)
+			return void
+		})]),
+		fn(model, msg) {
+			switch msg {
+			case is Int:
+				const seen = append(model, msg)
+				return if len(seen) == 3 { tui.Next(seen, [tui.Quit()]) } else { tui.keep(seen) }
+			}
+			return tui.keep(model)
+		},
+		fn(model) { "" },
+		[],
+	)
+	assert.equal(Ok([1, 2, 3]), tui.run(program, Ok(_patient()), co.neverTimer()))
+}
+
+@Test()
+fn testPrintWritesAboveAnInlineFrame() {
+	const script = terminal.scripted(size, [terminal.key("q")])
+	const program = tui.Program(
+		tui.Next(0, [tui.Print("a note")]),
+		_count,
+		_showCount,
+		[],
+	)
+	tui.run(program, Ok(script.terminal), co.neverTimer())
+	const written = style.plain(script.output())
+	const note = strings.firstIndexOf(written, "a note") ?? -1
+	const frame = strings.firstIndexOf(written, "Count: 0") ?? -1
+	assert.isTrue(note >= 0 && note < frame)
+}
+
+@Test()
+fn testRunLeavesAFrameAloneOnATrueColorTerminal() {
+	const script = terminal.scripted(size, [terminal.key("q")])
+	tui.run(styledCounter, Ok(script.terminal), co.neverTimer())
+	assert.isTrue(strings.contains(script.output(), "\x1b[1;38;5;6m"))
+}
+
+@Test()
+fn testRunFitsEveryFrameToTheTerminalsPalette() {
+	const script = _screenWith(terminal.Ansi16(), [terminal.key("q")])
+	tui.run(styledCounter, Ok(script.terminal), co.neverTimer())
+	assert.all([
+		assert.isTrue(strings.contains(script.output(), "\x1b[1;36m")),
+		assert.isFalse(strings.contains(script.output(), "38;5;6")),
+	])
+}
+
+@Test()
+fn testAMonochromeTerminalKeepsAttributesAndLosesColor() {
+	const script = _screenWith(terminal.Monochrome(), [terminal.key("q")])
+	tui.run(styledCounter, Ok(script.terminal), co.neverTimer())
+	assert.all([
+		assert.isTrue(strings.contains(script.output(), "\x1b[1m")),
+		assert.isFalse(strings.contains(script.output(), "38;5;6")),
+		assert.isTrue(strings.contains(script.output(), "Count: 0")),
+	])
+}
+
+@Test()
+fn testAPlainTerminalGetsTheTextAndNothingElse() {
+	const script = _screenWith(terminal.Plain(), [terminal.key("q")])
+	tui.run(styledCounter, Ok(script.terminal), co.neverTimer())
+	assert.all([
+		assert.isFalse(strings.contains(script.output(), "\x1b[1m")),
+		assert.isTrue(strings.contains(script.output(), "Count: 0")),
+	])
+}

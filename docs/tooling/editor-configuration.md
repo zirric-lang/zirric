@@ -33,7 +33,7 @@ file-types = [
 
 [[grammar]]
 name = "zirric"
-source = { git = "https://code.knabel.dev/zirric-lang/tree-sitter-zirric", rev = "v0.3.0" }
+source = { git = "https://code.knabel.dev/zirric-lang/tree-sitter-zirric", rev = "v0.4.0" }
 
 [language-server.zirric]
 command = "zirric"
@@ -127,7 +127,7 @@ Without the Tree-sitter grammar you lose highlighting but keep everything else, 
 
 The grammar lives in [zirric-lang/tree-sitter-zirric](https://code.knabel.dev/zirric-lang/tree-sitter-zirric) and is released under its own `v*` tags, independently of the compiler. It ships `highlights`, `folds`, `indents`, `injection`, `locals` and `textobjects` queries under `queries/`, which editors expect in their own runtime directory rather than next to the parser — which is why installing the grammar and installing the queries are two separate steps above.
 
-Pin a tag rather than tracking `main`, and update the pin after each Zirric release: new syntax needs a grammar that knows about it, and an old grammar highlights new code incorrectly rather than failing loudly. The latest published tag is `v0.3.0`.
+Pin a tag rather than tracking `main`, and update the pin after each Zirric release: new syntax needs a grammar that knows about it, and an old grammar highlights new code incorrectly rather than failing loudly. The latest published tag is `v0.4.0`.
 
 It is separate from the compiler's own parser on purpose. Tree-sitter parses incrementally and recovers from errors, which is what an editor needs while you type; the compiler's parser is what decides whether a program is valid.
 

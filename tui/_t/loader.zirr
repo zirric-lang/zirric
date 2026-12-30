@@ -1,0 +1,71 @@
+mod code.knabel.dev.zirric_lang.zirric.tui._t
+
+import fs
+import strings
+import time
+import tui
+
+// The message the load task sends back.
+data Loaded {
+	result: Result
+}
+
+// Where the loader is. Each phase holds only what it needs.
+union Phase {
+	data Loading {
+		ticks: Int
+	}
+
+	data Ready {
+		items: [String]
+	}
+
+	data Failed {
+		reason
+	}
+}
+
+// A program shaped like the picker in ZE-026: a `Call` reads a file while an `After` keeps a spinner turning.
+// Once the file has arrived, the pending tick lapses, so the program ends on its own when its input was a pipe.
+fn loader(fsys: fs.FileSystem, path: String) -> tui.Program {
+	const load = tui.Call(fn() { Loaded(fs.readString(fsys, path)) })
+	return tui.Program(tui.Next(Loading(0), [load, _spin]), _advance, _showPhase, [])
+}
+
+const _spin = tui.After(time.milliseconds(1), "spin")
+
+fn _advance(model: Phase, msg) -> tui.Next {
+	switch model {
+	case is Loading:
+		return switch msg {
+		case is Loaded:
+			tui.keep(_fromFile(msg.result))
+		case is tui.Ticked:
+			tui.Next(Loading(model.ticks + 1), [_spin])
+		case _:
+			tui.keep(model)
+		}
+	}
+	return tui.keep(model)
+}
+
+fn _fromFile(result: Result) -> Phase {
+	switch result {
+	case is Err:
+		return Failed(result.reason)
+	}
+	return Ready(for line <- strings.split(result.value, "\n") {
+		if line == "" { continue } else { line }
+	})
+}
+
+fn _showPhase(model: Phase) -> String {
+	return switch model {
+	case is Loading:
+		"loading"
+	case is Ready:
+		strings.join(model.items, "\n")
+	case _:
+		"failed"
+	}
+}

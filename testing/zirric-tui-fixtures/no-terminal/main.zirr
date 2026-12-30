@@ -1,0 +1,10 @@
+mod tui_no_terminal
+
+import fmt
+import os
+import tui
+
+const app = tui.Program(tui.keep(0), fn(model, msg) { tui.keep(model) }, fn(model) { "" }, [])
+
+fmt.fprintln(os.stdout(), fmt.sprint(os.terminal()))
+fmt.fprintln(os.stdout(), fmt.sprint(tui.run(app, os.terminal(), os.timer())))

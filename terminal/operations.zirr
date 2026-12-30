@@ -1,0 +1,55 @@
+mod code.knabel.dev.zirric_lang.zirric.terminal
+
+import co
+
+// Gives the other routines a turn. Reading and writing reach the outside world, so `next` and `write` are switch points whatever terminal they are given.
+extern fn _yield() -> Void
+
+// Takes the terminal over with the given modes. Raw mode and a hidden cursor are always on.
+fn enter(t: Terminal, modes: [Mode]) -> Result {
+	t.enter(modes)
+}
+
+// Gives the terminal back as it was found. Calling it on a terminal that was never entered does nothing.
+fn leave(t: Terminal) {
+	t.leave()
+	return void
+}
+
+// The terminal's size right now.
+fn size(t: Terminal) -> Size {
+	t.size()
+}
+
+// What styling reaches the screen. The terminal only reports; what is written to it passes through unchanged.
+fn palette(t: Terminal) -> Palette {
+	t.palette()
+}
+
+// The next event, or `None()` once input has ended. A switch point.
+fn next(t: Terminal) -> Event? {
+	_yield()
+	return t.next()
+}
+
+// Writes text as one piece, so a frame reaches the screen whole. A switch point.
+fn write(t: Terminal, text: String) {
+	_yield()
+	t.write(text)
+	return void
+}
+
+// Every event, in a channel that closes when input ends.
+fn events(s: co.Scope, t: Terminal) -> co.Channel {
+	co.produce(s, fn(out) {
+		for {
+			const event = next(t)
+			switch event {
+			case is None:
+				return void
+			case _:
+			}
+			co.send(out, event.value)
+		}
+	})
+}

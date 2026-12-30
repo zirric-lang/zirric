@@ -1,0 +1,10 @@
+// Measuring and arranging blocks of text.
+//
+// > Not a layout engine. Strings, joined and filled.
+//
+// A view returns a `String`, so arranging one is arranging strings: `pad` fills a line up to a width, `truncate` cuts it, `row` puts blocks side by side, `column` puts them one below the other, and `box` draws a border around one.
+//
+// Everything here measures in terminal cells, which is what `width` counts: an escape sequence counts zero, most characters one, and a wide character — CJK, most emoji — two. Neither `len`, which counts bytes, nor `strings.count`, which counts code points, is the width of text on a screen, so this module is coupled to `tui.style`: it skips exactly the sequences `paint` emits, and `tui.run` cuts its lines by the same measure.
+//
+// It solves no constraints and knows nothing about the terminal. A view tree, were there to be one, would sit beside this rather than replace it.
+mod code.knabel.dev.zirric_lang.zirric.tui.layout

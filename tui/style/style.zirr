@@ -1,0 +1,117 @@
+mod code.knabel.dev.zirric_lang.zirric.tui.style
+
+import strings
+import terminal
+
+// A color, either one of the terminal's own or an exact one.
+union Color {
+	// One of the terminal's 256 colors, which is the one the user chose for their theme.
+	data Ansi {
+		// The index, from 0 to 255.
+		index: Int
+	}
+
+	// An exact color, which ignores the user's theme.
+	data Rgb {
+		// The red part, from 0 to 255.
+		red: Int
+		// The green part, from 0 to 255.
+		green: Int
+		// The blue part, from 0 to 255.
+		blue: Int
+	}
+}
+
+// The terminal's own black.
+const black = Ansi(0)
+// The terminal's own red.
+const red = Ansi(1)
+// The terminal's own green.
+const green = Ansi(2)
+// The terminal's own yellow.
+const yellow = Ansi(3)
+// The terminal's own blue.
+const blue = Ansi(4)
+// The terminal's own magenta.
+const magenta = Ansi(5)
+// The terminal's own cyan.
+const cyan = Ansi(6)
+// The terminal's own white.
+const white = Ansi(7)
+// The terminal's own bright black, which most themes render as a gray.
+const gray = Ansi(8)
+
+// One thing a style sets. A style is an array of these, so it names only what it sets and combines with `+`.
+union Look {
+	// The text's color.
+	data Fg {
+		// The color.
+		color: Color
+	}
+
+	// The color behind the text.
+	data Bg {
+		// The color.
+		color: Color
+	}
+
+	// Heavier text.
+	data Bold
+	// Lighter text.
+	data Faint
+	// Slanted text, which not every terminal renders.
+	data Italic
+	// Underlined text.
+	data Underline
+	// Text and background swapped.
+	data Reverse
+}
+
+// text with every look applied, reset at each line end so a style never leaks into what follows.
+// It does not ask whether the terminal renders color: a view is the same string in a test and on a screen, and `tui.run` is what decides whether the styling reaches the terminal at all.
+fn paint(text: String, looks: [Look]) -> String {
+	const codes = strings.join(for look <- looks { _code(look) }, ";")
+	if codes == "" {
+		return text
+	}
+	const prologue = "\x1b[" + codes + "m"
+	return strings.join(for line <- strings.split(text, "\n") { prologue + line + "\x1b[0m" }, "\n")
+}
+
+// text with every style sequence rewritten to what palette can show, and every other escape sequence left alone.
+// Colors a palette cannot show become the nearest it can, by distance in RGB against xterm's default values. `Ansi256` maps only into indexes 16 to 255: 0 to 15 follow the user's theme, so what they really look like is unknown. `Ansi16` writes the legacy color codes, because a terminal with sixteen colors is the one that may not understand `38;5;<index>`.
+extern fn fit(text: String, palette: terminal.Palette) -> String
+
+// text with every style sequence removed, which is `fit(text, terminal.Plain())`.
+// It exists for tests, which compare text far more often than they compare styles.
+fn plain(text: String) -> String {
+	fit(text, terminal.Plain())
+}
+
+fn _code(look: Look) -> String {
+	switch look {
+	case is Fg:
+		return _colorCode(look.color, "38")
+	case is Bg:
+		return _colorCode(look.color, "48")
+	case is Bold:
+		return "1"
+	case is Faint:
+		return "2"
+	case is Italic:
+		return "3"
+	case is Underline:
+		return "4"
+	case is Reverse:
+		return "7"
+	}
+}
+
+fn _colorCode(color: Color, ground: String) -> String {
+	switch color {
+	case is Ansi:
+		return ground + ";5;" + color.index
+	case is Rgb:
+		return ground + ";2;" + color.red + ";" + color.green + ";" + color.blue
+	}
+}

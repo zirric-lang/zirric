@@ -65,3 +65,24 @@ func TestCallFunctionWrongArgumentCount(t *testing.T) {
 		t.Fatal("expected an error for a wrong argument count, got nil")
 	}
 }
+
+// A partially applied value reaches an extern function's callback as any other function does, so what curry built has to be callable from Go too.
+func TestCallFunctionWithPartiallyAppliedFunction(t *testing.T) {
+	bytecode, fn := compileFunction(t, "fn add(a, b) { return a + b }", "add")
+	machine := vm.New(bytecode)
+	if err := machine.Run(); err != nil {
+		t.Fatalf("run: %v", err)
+	}
+
+	callable, ok := fn.(runtime.CallableRuntimeValue)
+	if !ok {
+		t.Fatalf("expected a callable, got %T", fn)
+	}
+	partial := runtime.MakePartialFunc(callable, []runtime.RuntimeValue{runtime.Int(2)})
+
+	result, err := machine.CallFunction(partial, runtime.Int(3))
+	if err != nil {
+		t.Fatalf("call function: %v", err)
+	}
+	testExpectedValue(t, 5, result)
+}

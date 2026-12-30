@@ -1,0 +1,96 @@
+mod code.knabel.dev.zirric_lang.zirric.tui.layout._t
+
+import tests { Test }
+import tests.assert
+import tui.layout
+import tui.style
+
+@Test()
+fn testWidthCountsCellsRatherThanBytesOrCodePoints() {
+	assert.all([
+		// "café" is five bytes and four code points, but four cells.
+		assert.equal(4, layout.width("café")),
+		// A wide character takes two cells.
+		assert.equal(4, layout.width("日本")),
+		assert.equal(0, layout.width("")),
+	])
+}
+
+@Test()
+fn testWidthSkipsTheSequencesPaintWrites() {
+	assert.equal(5, layout.width(style.paint("hello", [style.Bold(), style.Fg(style.red)])))
+}
+
+@Test()
+fn testWidthIsThatOfTheWidestLine() {
+	assert.equal(5, layout.width("ab\nabcde\nabc"))
+}
+
+@Test()
+fn testHeightCountsLines() {
+	assert.all([
+		assert.equal(1, layout.height("")),
+		assert.equal(3, layout.height("a\nb\nc")),
+	])
+}
+
+@Test()
+fn testPadFillsUpToWidthWhereverAlignSays() {
+	assert.all([
+		assert.equal("ab   ", layout.pad("ab", 5, layout.Start())),
+		assert.equal("   ab", layout.pad("ab", 5, layout.End())),
+		assert.equal(" ab  ", layout.pad("ab", 5, layout.Center())),
+		// A line already that wide is left alone.
+		assert.equal("abcdef", layout.pad("abcdef", 3, layout.Start())),
+	])
+}
+
+@Test()
+fn testPadFillsEveryLine() {
+	assert.equal("a  \nbb ", layout.pad("a\nbb", 3, layout.Start()))
+}
+
+@Test()
+fn testTruncateCutsWithAnEllipsisAndCountsIt() {
+	assert.all([
+		assert.equal("abcde", layout.truncate("abcde", 5)),
+		assert.equal("abcd…", layout.truncate("abcdefg", 5)),
+		assert.equal(5, layout.width(layout.truncate("abcdefg", 5))),
+		assert.equal("…", layout.truncate("abc", 1)),
+		assert.equal("", layout.truncate("abc", 0)),
+	])
+}
+
+@Test()
+fn testTruncateKeepsTheStylingOfWhatItKept() {
+	const cut = layout.truncate(style.paint("abcdefg", [style.Bold()]), 5)
+	assert.all([
+		assert.equal("abcd…", style.plain(cut)),
+		assert.equal(5, layout.width(cut)),
+	])
+}
+
+@Test()
+fn testRowPutsBlocksSideBySide() {
+	assert.equal("a  1\nbb 2", layout.row(["a\nbb", "1\n2"], 1))
+}
+
+@Test()
+fn testRowFillsTheShorterBlockWithEmptyLines() {
+	assert.equal("a 1\n  2", layout.row(["a", "1\n2"], 1))
+}
+
+@Test()
+fn testRowOfNothingIsNothing() {
+	assert.equal("", layout.row([], 2))
+}
+
+@Test()
+fn testColumnPutsBlocksOneBelowTheOther() {
+	assert.equal("one\ntwo", layout.column(["one", "two"]))
+}
+
+@Test()
+fn testBoxDrawsABorderAroundTheWidestLine() {
+	assert.equal("╭───╮\n│ab │\n│abc│\n╰───╯", layout.box("ab\nabc"))
+}

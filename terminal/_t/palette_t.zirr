@@ -1,0 +1,28 @@
+mod code.knabel.dev.zirric_lang.zirric.terminal._t
+
+import terminal
+import tests { Test }
+import tests.assert
+
+@Test()
+fn testAScriptedTerminalReportsTrueColor() {
+	assert.equal(terminal.TrueColor(), terminal.palette(terminal.scripted(size, []).terminal))
+}
+
+@Test()
+fn testAScriptedTerminalRecordsWhatItWasHandedByteForByte() {
+	const script = terminal.scripted(size, [])
+	terminal.write(script.terminal, "\x1b[1mbold\x1b[0m")
+	assert.equal("\x1b[1mbold\x1b[0m", script.output())
+}
+
+@Test()
+fn testEveryPaletteIsAMemberOfPalette() {
+	assert.all([
+		assert.isTrue(terminal.Plain() is terminal.Palette),
+		assert.isTrue(terminal.Monochrome() is terminal.Palette),
+		assert.isTrue(terminal.Ansi16() is terminal.Palette),
+		assert.isTrue(terminal.Ansi256() is terminal.Palette),
+		assert.isTrue(terminal.TrueColor() is terminal.Palette),
+	])
+}

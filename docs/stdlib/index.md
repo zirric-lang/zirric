@@ -54,6 +54,13 @@ The types every program is built from, and the two unions the rest of the librar
 
 - [`co`](./co/index.md) — routines that take turns, scopes that own them, and channels between them.
 
+## Terminal
+
+- [`terminal`](./terminal/index.md) — a terminal as a capability, and its input as a union of events.
+- [`tui`](./tui/index.md) — interactive terminal programs, where an update returns values and effects are data.
+- [`tui.style`](./tui/style/index.md) — colors and text attributes as values.
+- [`tui.layout`](./tui/layout/index.md) — measuring and arranging blocks of text.
+
 ## Serialization
 
 - [`coding`](./coding/index.md) — between your own types and a native value tree.

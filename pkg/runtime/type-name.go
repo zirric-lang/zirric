@@ -45,7 +45,7 @@ func TypeName(value RuntimeValue) string {
 		return value.TypeName
 	case *ModuleValue:
 		return "AnyModule"
-	case *CompiledFunction, *Closure, *ExternFunc:
+	case *CompiledFunction, *Closure, *ExternFunc, *PartialFunc:
 		return "Func"
 	case *DataType, *UnionType, *AttributeType, SimpleType:
 		return "a type"

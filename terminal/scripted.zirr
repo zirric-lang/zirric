@@ -1,0 +1,38 @@
+mod code.knabel.dev.zirric_lang.zirric.terminal
+
+import arrays
+
+// A terminal of a fixed size that hands out the given events, then ends its input, and records everything written to it.
+// Its palette is `TrueColor()`, so what it records keeps the styles a view painted, exactly as painted.
+// This is the terminal `tui.run` is tested against; a program's own logic is tested with `tui.replay`, which needs no terminal at all.
+fn scripted(size: Size, events: [Event]) -> Script {
+	var remaining = events
+	var recorded = ""
+	const scriptedTerminal = Terminal(
+		fn(modes) { Ok(void) },
+		fn() { void },
+		fn() { size },
+		fn() {
+			if len(remaining) == 0 {
+				return None()
+			}
+			const head = remaining[0]
+			remaining = arrays.slice(remaining, 1, len(remaining))
+			return Some(head)
+		},
+		fn(text) {
+			recorded = recorded + text
+			return void
+		},
+		fn() { TrueColor() },
+	)
+	return Script(scriptedTerminal, fn() { recorded })
+}
+
+// A scripted terminal together with what has been written to it.
+data Script {
+	// The terminal to hand to `tui.run`.
+	terminal: Terminal
+	// Everything written to the terminal so far, in one String.
+	output: fn() -> String
+}

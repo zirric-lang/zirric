@@ -5,8 +5,8 @@ description: "A terminal capability in os, and a tui module family built on the 
 
 # Terminal User Interfaces
 
-::: callout draft Draft
-This proposal is still a draft and is subject to change. Please do not cite or reference it as a finalized design. Features described here may not be implemented as described and cannot be used right now.
+::: callout tip Implemented
+This proposal has been accepted and implemented. You can use this feature since Zirric [v0.2.0](/changelog/v0.2.0).
 :::
 
 ## Introduction
@@ -83,7 +83,7 @@ fn view(count: Int) -> String {
 }
 
 const app = tui.Program(tui.keep(0), update, view, [])
-_ = tui.run(app, os.terminal(), os.timer())
+tui.run(app, os.terminal(), os.timer())
 ```
 
 And its test needs no terminal:
@@ -105,15 +105,15 @@ fn testUpTwiceThenQuit() -> Result {
 
 ## Proposed Solution
 
-| Module              | Where               | Kind                   | Contents                                                                                                              |
-| ------------------- | ------------------- | ---------------------- | --------------------------------------------------------------------------------------------------------------------- |
-| `terminal`          | stdlib              | vocabulary, capability | `Terminal` value, `Event` union (`Key`, `Paste`, `Mouse`, `Resize`), `Size`, `Mode`, `HasTerminal`, a scripted double |
-| `os`                | stdlib              | host                   | new: `terminal() -> Result`                                                                                           |
-| `tui`               | stdlib              | loop                   | `Program`, `Next`, `Effect` union, `Ticked`, `run`, `replay`, `Trace`                                                 |
-| `tui.style`         | stdlib              | pure                   | colors and text attributes as values; `paint`, `plain`                                                                |
-| `tui.layout`        | stdlib              | pure                   | measuring and arranging blocks of text                                                                                |
-| `widgets.spinner`   | first-party package | component              | reference component that uses effects                                                                                 |
-| `widgets.textinput` | first-party package | component              | reference component that does not                                                                                     |
+| Module                                          | Where               | Kind                   | Contents                                                                                                                         |
+| ----------------------------------------------- | ------------------- | ---------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
+| `terminal`                                      | stdlib              | vocabulary, capability | `Terminal` value, `Event` union (`Key`, `Paste`, `Mouse`, `Resize`), `Size`, `Mode`, `Palette`, `HasTerminal`, a scripted double |
+| `os`                                            | stdlib              | host                   | new: `terminal() -> Result`                                                                                                      |
+| `tui`                                           | stdlib              | loop                   | `Program`, `Next`, `Effect` union, `Ticked`, `InputEnded`, `run`, `replay`, `Trace`                                              |
+| `tui.style`                                     | stdlib              | pure                   | colors and text attributes as values; `paint`, `fit`, `plain`                                                                    |
+| `tui.layout`                                    | stdlib              | pure                   | measuring and arranging blocks of text                                                                                           |
+| `code.knabel.dev.zirric_lang.widgets.spinner`   | first-party package | component              | reference component that uses effects                                                                                            |
+| `code.knabel.dev.zirric_lang.widgets.textinput` | first-party package | component              | reference component that does not                                                                                                |
 
 This proposal replaces the draft `term`, `ui` and `colors` packages. Where each piece lives, and why, is argued under Alternatives Considered.
 
@@ -141,7 +141,8 @@ A message is any value, from one of three sources:
 
 - the terminal sends `terminal.Event` members;
 - timers send `tui.Ticked`;
-- `Call` and `Stream` effects send whatever their tasks produce.
+- `Call` and `Stream` effects send whatever their tasks produce;
+- the loop sends `tui.InputEnded()` once, when standard input ends.
 
 `update` tells them apart with `switch` and `case is`, as it would any other union.
 
@@ -173,6 +174,9 @@ union Effect {
 }
 
 data Ticked { tag }
+
+// Sent once when standard input ends, for example when it was a pipe.
+data InputEnded
 ```
 
 | Effect              | What the loop does                                                                                                           |
@@ -201,12 +205,14 @@ data Progress { done: Int }
 const copying = tui.Stream(fn(ch) {
 	var done = 0
 	for path <- paths {
-		_ = backUp(fsys, path)
+		backUp(fsys, path)
 		done = done + 1
 		co.send(ch, Progress(done))
 	}
 })
 ```
+
+`Call` is a `Stream` that sends once, and both are kept. A `Call`'s task is `fn() -> Any`, so a test gets its answer with one call, `effect.task()`, as the tests in A Complete Program do. Collecting a `Stream` takes a `co.scope` (see Replay). Folding `Call` into `Stream` would push every one-shot task's test through a scope, to save one union member and one `case`.
 
 The capabilities a task needs (`fsys` here) are captured from where the program was built. The program never calls `os`; the entry point does, and a test passes `fs.memory()` instead.
 
@@ -228,12 +234,22 @@ union Mode {
 	data BracketedPaste
 }
 
+// What styling reaches the screen, from least to most.
+union Palette {
+	data Plain       // no escape sequences at all
+	data Monochrome  // text attributes, no colors
+	data Ansi16
+	data Ansi256
+	data TrueColor
+}
+
 data Terminal {
 	enter: fn([Mode]) -> Result
 	leave: fn() -> Void
 	size: fn() -> Size
 	next: fn() -> Event?
 	write: fn(String) -> Void
+	palette: fn() -> Palette
 }
 ```
 
@@ -247,6 +263,35 @@ data Terminal {
 `os.terminal()` returns a `Result`, because standard input or output may not be a terminal at all (a pipe, a CI log). That is an expected failure, not a bug.
 
 The real terminal reads input on its own host stream, like `os.stdin()`, and decodes it into events, including `Resize` when the window changes.
+
+`palette` reports what styling reaches the screen. It is a union rather than a `Bool`, because the answer has two independent parts:
+
+- **Depth.** A terminal shows 16 colors, 256, or 24-bit color. `style.Color` can express all three, and a color the terminal cannot show should become the nearest one it can, not render wrong.
+- **Attributes without color.** `NO_COLOR` asks programs not to add color. Bold, underline and reverse video are still welcome, and a TUI needs them for its cursor and focus markers. A terminal that understands no escape sequences at all (`TERM=dumb`) is a different case.
+
+The real terminal answers from the host, in this order:
+
+| Host says                             | Palette                                                          |
+| ------------------------------------- | ---------------------------------------------------------------- |
+| `TERM=dumb`                           | `Plain()`                                                        |
+| `FORCE_COLOR=0`                       | `Monochrome()`                                                   |
+| `FORCE_COLOR=1`                       | `Ansi16()`                                                       |
+| `FORCE_COLOR=2`                       | `Ansi256()`                                                      |
+| `FORCE_COLOR=3`                       | `TrueColor()`                                                    |
+| `CLICOLOR_FORCE` set and not empty    | at least `Ansi16()`; the rows below `NO_COLOR` decide above that |
+| `NO_COLOR` set and not empty          | `Monochrome()`                                                   |
+| `COLORTERM` is `truecolor` or `24bit` | `TrueColor()`                                                    |
+| `TERM` mentions `256color`            | `Ansi256()`                                                      |
+| otherwise                             | `Ansi16()`                                                       |
+
+Detection from `TERM` and `COLORTERM` is a best guess, and it goes wrong over some SSH sessions and in multiplexers. So a user can override it:
+
+- **`FORCE_COLOR`** follows the convention of `supports-color` and `chalk`, whose four levels map onto `Palette` directly. `0` declines color, not escape sequences, so it gives `Monochrome()`. Values other than `0` to `3` are ignored.
+- **`CLICOLOR_FORCE`**, the BSD and Go spelling, only means "force on", with no depth. It guarantees at least `Ansi16()`, and lets detection pick a deeper palette.
+
+Both overrides rank above `NO_COLOR`. `NO_COLOR` is usually set once for a whole session, while a forced palette is usually set for one invocation, and the more specific setting wins. Both rank below `TERM=dumb`, which is about whether the terminal understands escape sequences at all, not about color.
+
+The terminal only reports; it never changes what is written to it. `write` passes every byte through, and `run` decides what to write (see Drawing).
 
 Following ZE-025, **the module decides where a routine gives way, not the value behind it.** `terminal.next(t)` and `terminal.write(t, text)` are switch points whatever terminal `t` is, just as `io.read` is for any reader. A scripted terminal in a test therefore interleaves at the same points as the real one.
 
@@ -274,7 +319,7 @@ fn header(text: String, width: Int) -> String {
 }
 ```
 
-A style is an array of `style.Look` values, not a `data` type with a field per attribute. Positional construction of eight booleans and two colors would be unreadable. An array names only what it sets, can be reused as a `const`, and combines with `+`.
+A style is an array of `style.Look` values, not a `data` type with a field per attribute. Positional construction of eight booleans and two colors would be unreadable. An array names only what it sets, can be reused as a `const`, and is extended one look at a time with `append`: `append(title, style.Underline())`.
 
 ### Components are modules
 
@@ -305,37 +350,65 @@ fn run(program: Program, term: terminal.Terminal!, timer: co.Timer) -> Result
 2. Open a `co.scope`, which owns every routine the program starts. Start the input routine with `terminal.events`.
 3. Take `program.start` as the current step and perform its effects.
 4. Deliver `terminal.Resize` with the current size as the first message. Every program learns its size the same way it learns it later.
-5. Until a `Quit` has been performed, repeat:
+5. Until the program ends, repeat:
    1. Call `update(model, message)`. Its result must be a `Next`; anything else is a bug in the program, and the loop panics with a message naming `update`.
    2. Draw `view(model)`.
    3. Perform the step's effects in order. `After`, `Call` and `Stream` each spawn a routine into the scope that sends its messages into the loop's inbox.
-   4. Wait with `co.select([input, inbox])` for the next message.
+   4. Wait with `co.select([input, inbox])` for the next message. Once input has ended, wait on the inbox alone.
 6. Cancel the scope, draw the final frame, leave the terminal, and return `Ok(model)`.
+
+The program ends when a `Quit` is performed, or when input has ended and no routine the program started is still running (see When input ends).
 
 **Input comes first.** `select` takes the first ready channel in list order, so a key waiting alongside a task result is handled first. The user is never kept waiting behind work they may be about to cancel. Within the inbox, messages arrive in the order their routines sent them.
 
 **The loop needs nothing beyond `co`.** In outline, leaving out drawing and `Print`:
 
 ```zirric
+// Sent by every routine the loop starts, after its last message. Never reaches update.
+data _Finished
+
 fn _loop(s: co.Scope, program: Program, t: terminal.Terminal, timer: co.Timer) -> Result {
-	const input = terminal.events(s, t)
 	const inbox = co.channel(0)
+	var sources = [terminal.events(s, t), inbox]
 	var model = program.start.model
-	var quitting = _perform(s, inbox, timer, program.start.effects)
-	const size = terminal.size(t)
-	var message = terminal.Resize(size.width, size.height)
-	for !quitting {
+	var running = 0
+
+	// Starts a routine the loop keeps count of. One routine runs at a time, so a plain var is safe.
+	const start = fn(body) {
+		running = running + 1
+		co.spawn(s, fn() {
+			body()
+			running = running - 1
+			co.send(inbox, _Finished())
+			return Ok(void)
+		})
+	}
+
+	// One step: update, draw, perform. True once the program has quit.
+	const handle = fn(message) {
 		const next = _step(program, model, message)
 		model = next.model
 		_draw(t, program.view(model))
-		quitting = _perform(s, inbox, timer, next.effects)
-		if !quitting {
-			const selected = co.select([input, inbox])
-			switch selected {
-			case is co.Closed:
-				quitting = true              // standard input ended
-			case is co.Received:
-				message = selected.value
+		return _perform(s, start, inbox, timer, next.effects)
+	}
+
+	const size = terminal.size(t)
+	var quitting = _perform(s, start, inbox, timer, program.start.effects)
+	if !quitting {
+		quitting = handle(terminal.Resize(size.width, size.height))
+	}
+	for !quitting {
+		const selected = co.select(sources)
+		switch selected {
+		case is co.Closed:
+			// Only input closes. A closed channel is always ready, so stop selecting on it.
+			sources = [inbox]
+			quitting = handle(InputEnded()) || running == 0
+		case is co.Received:
+			quitting = if selected.value is _Finished {
+				len(sources) == 1 && running == 0
+			} else {
+				handle(selected.value)
 			}
 		}
 	}
@@ -343,29 +416,24 @@ fn _loop(s: co.Scope, program: Program, t: terminal.Terminal, timer: co.Timer) -
 	return Ok(model)
 }
 
-fn _perform(s: co.Scope, inbox: co.Channel, timer: co.Timer, effects: [Effect]) -> Bool {
+fn _perform(s: co.Scope, start: Func, inbox: co.Channel, timer: co.Timer, effects: [Effect]) -> Bool {
 	var quitting = false
 	for effect <- effects {
 		switch effect {
 		case is Quit:
 			quitting = true
 		case is After:
-			_ = co.spawn(s, fn() {
+			start(fn() {
 				co.sleep(timer, effect.delay)
 				co.send(inbox, Ticked(effect.tag))
-				return Ok(void)
 			})
 		case is Call:
-			_ = co.spawn(s, fn() {
-				co.send(inbox, effect.task())
-				return Ok(void)
-			})
+			start(fn() { co.send(inbox, effect.task()) })
 		case is Stream:
-			_ = co.spawn(s, fn() {
+			start(fn() {
 				for message <- co.produce(s, effect.body) {
 					co.send(inbox, message)
 				}
-				return Ok(void)
 			})
 		}
 	}
@@ -373,9 +441,25 @@ fn _perform(s: co.Scope, inbox: co.Channel, timer: co.Timer, effects: [Effect]) 
 }
 ```
 
+A routine counts itself out before it sends `_Finished`. So when the loop receives that marker, `running` is already up to date, and no answer can still be on its way.
+
 Each closure captures its own `effect`, a property ZE-025 pins with regression tests.
 
 Because ZE-025 runs one routine at a time, `update` and `view` never race with a task: the model is only ever touched by the loop's own routine. Tasks run whenever the loop waits. A task that reads a file or talks to a server gives way at every switch point, so the spinner keeps turning. A task that computes for a long time without one stalls the screen, as it would stall any other routine. Such a task should be split into steps, or become a `Stream` that reports as it goes.
+
+### When input ends
+
+Standard input ends when it was a pipe, a file or a heredoc: a smoke test, a CI run, `prog < script`. The loop then does three things:
+
+1. **It stops selecting on input.** `select` treats a closed channel as always ready. Left in the list, a closed input would outrank an inbox with an answer waiting, and that answer would be dropped. Found in the implementation: a program whose start effect was a `Call` returned without the `Call`'s answer when its scripted input was empty.
+2. **It delivers `InputEnded()` once.** The program decides what that means. A program with nothing left to do may `Quit()` at once; a viewer may keep showing its last frame; most programs ignore the message.
+3. **It keeps running until the program's work is done.** Once input has ended, the program ends as soon as no routine it started is still running, even without a `Quit`. Answers that are still on their way are delivered, and then `run` returns.
+
+The rule for most programs is therefore **finish your work, then stop**. The todo picker, given an empty pipe, still reads its file. It shows the list, lets its last spinner tick lapse, and prints the first item. The counter, given `up up` with no `q`, returns `Ok(2)`.
+
+A program that re-arms an `After` forever, or follows a `Stream` that never ends, keeps running after input ends. That is what it would do at a terminal whose user never quits. A program for which that is wrong handles `InputEnded()`.
+
+If every routine is blocked and nothing can wake the loop, ZE-025's deadlock detection panics with the blocked routines named, and the host restores the terminal as for any panic.
 
 ### Quitting and cancelling
 
@@ -389,7 +473,7 @@ Quitting therefore never waits on a server, and never leaves a half-issued write
 
 Effects listed after a `Quit` in the same step are still performed, but routines they start are cancelled immediately. A program that needs a task to finish before it exits waits for its result message, and only then returns `Quit()`.
 
-`run` leaves the terminal after `Quit`, when input ends, and on every `Err`. A `panic` cannot be caught in Zirric, so the host restores the terminal before it prints a panic and exits. This is a requirement on the implementation of `os.terminal()`, not something Zirric code does.
+`run` leaves the terminal whenever the program ends, and on every `Err`. A `panic` cannot be caught in Zirric, so the host restores the terminal before it prints a panic and exits. This is a requirement on the implementation of `os.terminal()`, not something Zirric code does.
 
 `ctrl+c` is delivered as `terminal.key("ctrl+c")`, like any other key, and does not quit on its own. Raw mode turns it into input, and a program decides what it means: cancel a dialog, clear a field. `run` does not guess.
 
@@ -445,6 +529,19 @@ fn testCounterEndToEnd() -> Result {
 }
 ```
 
+The same double covers the piped case. With no events, input ends at once, and the picker still finishes loading. `immediateTimer` lets the spinner's pending tick lapse, so the program ends on its own:
+
+```zirric
+@tests.Test()
+fn testEmptyPipeStillLoads() -> Result {
+	const fsys = fs.memory()
+	fs.writeString(fsys, "todo.txt", "milk\neggs\n")
+	const script = terminal.scripted(terminal.Size(40, 10), [])
+	const finished = tui.run(todos.program(fsys, "todo.txt"), Ok(script.terminal), co.immediateTimer())
+	return assert.equal(Ok(todos.Ready(["milk", "eggs"], 0)), finished)
+}
+```
+
 The scripted terminal's events interleave with task results wherever the scheduler reaches them. A test of this kind should not depend on a key arriving before or after a `Call`'s answer. Ordering is exactly what `replay` puts in the test's hands.
 
 ### Drawing
@@ -458,7 +555,19 @@ The loop draws line by line, and a line equal to the one already on screen is no
 
 `Print` writes above an inline frame. It is dropped in full-screen mode, where there is no history to write into.
 
-Every frame is written with a single `terminal.write`, so it reaches the screen whole. `view` runs once per message, and a burst of messages draws a burst of frames. Line diffing keeps each one cheap. Coalescing frames would need a receive that does not block, which ZE-025 leaves for later; see Open Questions.
+`run` passes each frame through `tui.style.fit` with `terminal.palette(t)` before drawing it. A program on a 256-color terminal gets its `Rgb` colors mapped to the nearest index, and a program under `NO_COLOR` keeps its bold cursor but loses its colors. The decision is made once per frame, in one visible place. `view` never has to ask, and `write` never has to guess.
+
+Every frame is written with a single `terminal.write`, so it reaches the screen whole. `view` runs once per message, and line diffing is the only saving; frames are not coalesced.
+
+There is nothing to coalesce. Every message source is an unbuffered channel: the input and every `Stream` come from `co.produce`, the inbox is `co.channel(0)`, and `Call` and `After` send once. So the inbox holds at most one value per running routine, never a backlog.
+
+The realistic bursts are small:
+
+- three spinners ticking draw three frames instead of one;
+- a held key repeats about 30 times a second;
+- a paste is already one `Paste` event, not one event per key.
+
+Measured in the implementation over 20 000 messages, the loop costs about 13 µs per message. Drawing is about 5% of that: a fully changed line costs about 0.6 µs more than an unchanged one. Coalescing would have to skip `view` as well as the write to pay for itself.
 
 ### Width
 
@@ -492,6 +601,7 @@ This needs the host's Unicode tables, so it is an `extern` with a Zirric-facing 
 - **No layout engine.** `tui.layout` joins and pads strings; it does not solve constraints.
 - **No focus manager, key-binding registry or command palette.** They are components or patterns, and belong in packages.
 - **No global quit key.** `ctrl+c` is a key.
+- **No frame coalescing.** See Drawing.
 - **No subscriptions.** Repetition is an `After` scheduled again. A long-lived source is a `Stream`.
 - **No view tree.** `view` returns a string.
 - **No components in the standard library.** See Alternatives Considered.
@@ -520,6 +630,8 @@ attr HasTerminal {
 fn enter(t: Terminal, modes: [Mode]) -> Result
 fn leave(t: Terminal) -> Void
 fn size(t: Terminal) -> Size
+// What styling reaches the screen.
+fn palette(t: Terminal) -> Palette
 // The next event, or None() once input has ended. A switch point.
 fn next(t: Terminal) -> Event?
 // Writes text as one piece. A switch point.
@@ -533,7 +645,7 @@ fn key(name: String) -> Key
 fn typed(text: String) -> [Key]
 
 // A terminal of a fixed size that hands out the given events, then ends its input,
-// and records everything written to it.
+// and records everything written to it. Its palette is TrueColor(), so its output keeps styles as painted.
 fn scripted(size: Size, events: [Event]) -> Script
 
 data Script {
@@ -544,7 +656,7 @@ data Script {
 
 ### `tui`
 
-`Program`, `Next`, `Effect` with `Quit`, `After`, `Call`, `Stream` and `Print`, `Ticked`, `Trace`, and:
+`Program`, `Next`, `Effect` with `Quit`, `After`, `Call`, `Stream` and `Print`, `Ticked`, `InputEnded`, `Trace`, and:
 
 ```zirric
 fn keep(model) -> Next
@@ -582,11 +694,27 @@ union Look {
 
 // text with every look applied, reset at each line end so styles never leak.
 fn paint(text: String, looks: [Look]) -> String
-// text with every escape sequence removed.
+// text with every style sequence rewritten to what palette can show.
+fn fit(text: String, palette: terminal.Palette) -> String
+// text with every style sequence removed: fit(text, terminal.Plain()).
 fn plain(text: String) -> String
 ```
 
-`run` decides from the terminal whether color is emitted at all (for example, `NO_COLOR`). `paint` does not, so a view is the same string in a test and on a screen. `replay` keeps styles; `plain` removes them.
+`fit` rewrites every SGR sequence (`ESC [ … m`) in `text`, which covers everything `paint` emits:
+
+| Palette        | Colors (`Fg`, `Bg`)                                                  | Attributes |
+| -------------- | -------------------------------------------------------------------- | ---------- |
+| `Plain()`      | removed                                                              | removed    |
+| `Monochrome()` | removed                                                              | kept       |
+| `Ansi16()`     | `Rgb` and `Ansi` above 15 become the nearest of `Ansi(0)`–`Ansi(15)` | kept       |
+| `Ansi256()`    | `Rgb` becomes the nearest of `Ansi(16)`–`Ansi(255)`                  | kept       |
+| `TrueColor()`  | unchanged                                                            | kept       |
+
+"Nearest" is by distance in RGB, using the xterm default values for each index. `Ansi256` maps only into indexes 16–255: they have fixed values, while 0–15 follow the user's theme, so their real color is unknown. A view should not carry other escape sequences, and `fit` leaves any it finds alone.
+
+`run` decides what styling is emitted, from `terminal.palette`. `paint` does not, so a view is the same string in a test and on a screen. `replay` keeps styles as painted. `fit` is a pure function, so each palette is tested with `assert.equal` on strings, without a terminal. `plain` exists for tests, which compare text far more often than they compare styles.
+
+`tui.style` imports `terminal` for `Palette`. `terminal` imports nothing from `tui`.
 
 ### `tui.layout`
 
@@ -608,9 +736,9 @@ fn box(text: String) -> String                   // a rounded border around text
 
 ## The Components Package
 
-Components ship in a first-party package outside the standard library, working name `widgets`. This proposal specifies only its first two components. Their job is to show that the convention holds, both with effects and without. Further components (lists, viewports, tables, progress bars) are the package's business, and need no proposal.
+Components ship in a first-party package outside the standard library, `code.knabel.dev.zirric_lang.widgets`. This proposal specifies only its first two components. Their job is to show that the convention holds, both with effects and without. Further components (lists, viewports, tables, progress bars) are the package's business, and need no proposal.
 
-### `widgets.spinner`
+### `code.knabel.dev.zirric_lang.widgets.spinner`
 
 ```zirric
 data Spinner {
@@ -638,7 +766,7 @@ fn view(s: Spinner) -> String {
 
 The `tag` is how two spinners in one program tell their ticks apart. It is any value the parent chooses, compared with `==`.
 
-### `widgets.textinput`
+### `code.knabel.dev.zirric_lang.widgets.textinput`
 
 ```zirric
 data TextInput {
@@ -670,7 +798,7 @@ import terminal { Key }
 import tui
 import tui.layout
 import tui.style
-import widgets.spinner
+import code.knabel.dev.zirric_lang.widgets.spinner
 
 // The message the load task sends back.
 data Loaded {
@@ -824,7 +952,7 @@ fn testStartsLoadingAndTicking() -> Result {
 @tests.Test()
 fn testPicksSecondItem() -> Result {
 	const fsys = fs.memory()
-	_ = fs.writeString(fsys, "todo.txt", "milk\neggs\n")
+	fs.writeString(fsys, "todo.txt", "milk\neggs\n")
 	const program = todos.program(fsys, "todo.txt")
 	// replay performs no effects: run the load here and hand its message in
 	const load = tui.replay(program, size, []).effects[0]
@@ -851,15 +979,15 @@ Purely additive. No syntax, keyword, operator or checker rule changes, and no wo
 
 ## Dependencies on Other Proposals
 
-| Proposal                                                                     | Dependency                                                                                                              |
-| ---------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
-| [ZE-008](https://zirric.knabel.dev/proposals/ZE-008-error-handling/)         | `os.terminal()` and `run` report expected failures as `Result`s.                                                        |
-| [ZE-010](https://zirric.knabel.dev/proposals/ZE-010-iterable/)               | Tests collect a `Stream` with a `for` expression over a channel.                                                        |
-| [ZE-017](https://zirric.knabel.dev/proposals/ZE-017-type-hints/)             | `update` dispatches with `case is`; `Program`'s fields carry function type hints.                                       |
-| [ZE-018](https://zirric.knabel.dev/proposals/ZE-018-io-fmt-os/)              | `os` is the only module that reaches the host; `terminal()` joins it.                                                   |
-| [ZE-022](https://zirric.knabel.dev/proposals/ZE-022-static-checks/)          | Hints on `Program` must only ever report certainties.                                                                   |
-| [ZE-024](https://zirric.knabel.dev/proposals/ZE-024-qualified-module-names/) | Examples use qualified module paths.                                                                                    |
-| [ZE-025](https://zirric.knabel.dev/proposals/ZE-025-routines-and-channels/)  | The loop is a `co.scope`; effects are routines; `terminal.next` and `write` are switch points; timers are a `co.Timer`. |
+| Proposal                                                                     | Dependency                                                                                                                                                                                                                                                         |
+| ---------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| [ZE-008](https://zirric.knabel.dev/proposals/ZE-008-error-handling/)         | `os.terminal()` and `run` report expected failures as `Result`s.                                                                                                                                                                                                   |
+| [ZE-010](https://zirric.knabel.dev/proposals/ZE-010-iterable/)               | Tests collect a `Stream` with a `for` expression over a channel.                                                                                                                                                                                                   |
+| [ZE-017](https://zirric.knabel.dev/proposals/ZE-017-type-hints/)             | `update` dispatches with `case is`; `Program`'s fields carry function type hints.                                                                                                                                                                                  |
+| [ZE-018](https://zirric.knabel.dev/proposals/ZE-018-io-fmt-os/)              | `os` is the only module that reaches the host; `terminal()` joins it.                                                                                                                                                                                              |
+| [ZE-022](https://zirric.knabel.dev/proposals/ZE-022-static-checks/)          | Hints on `Program` must only ever report certainties.                                                                                                                                                                                                              |
+| [ZE-024](https://zirric.knabel.dev/proposals/ZE-024-qualified-module-names/) | Examples use qualified module paths.                                                                                                                                                                                                                               |
+| [ZE-025](https://zirric.knabel.dev/proposals/ZE-025-routines-and-channels/)  | The loop is a `co.scope`; effects are routines; `terminal.next` and `write` are switch points; timers are a `co.Timer`; deadlock detection backs up the end-of-input rule. Nothing beyond ZE-025 as implemented is needed, in particular no non-blocking `select`. |
 
 ## Alternatives Considered
 
@@ -915,14 +1043,37 @@ A tree or buffer, like Elm's `Html` or Ratatui's `Buffer`, is stronger for layou
 
 This is Lip Gloss's `Style`. It is rejected because, without named construction ([ZE-003](https://zirric.knabel.dev/proposals/ZE-003-named-data-construction/), rejected), a ten-field positional constructor is unreadable. An array of `Look` values names only what it sets.
 
-## Open Questions
+### Coalescing frames with a non-blocking receive
 
-1. **Coalescing frames.** The loop draws after every message. Draining whatever else is ready before drawing needs a `select` that does not block, which ZE-025 lists as a possible later addition. Is that addition worth making for this use, or is line diffing enough?
-2. **Rebuilding models.** Updating one field of a large `data` model means passing every other field to its constructor again. Unions of small phases keep this in check in the examples. Is that enough, or does this deserve its own proposal?
-3. **`Stream` and `Call`.** `Call` is a `Stream` that sends once. Keeping both makes the common case testable by calling a function. Is one effect with one test pattern better than two?
-4. **Priority.** Input comes before task results. A held-down key could delay results, but never the reverse. Is that the right way round?
-5. **Handing over the terminal.** Running `$EDITOR` or a pager from a TUI means leaving raw mode and giving standard input to a child process. ZE-025 notes this needs the host stream to be quiesced. Should `tui` gain an `Exec` effect once a process module exists?
-6. **The components package.** Is `widgets` the right name, and should it live under `zirric-lang` alongside the standard library's repository?
+Draining every ready message before drawing would need a `select` that does not block, which ZE-025 leaves for later. This is rejected because the addition would buy almost nothing here: unbuffered channels leave no backlog to drain, and drawing is about 5% of a step (see Drawing).
+
+### At the end of input, quitting or draining
+
+Three other answers to the end of input were considered:
+
+- **Quit at once.** This was the first implementation. It drops every answer still on its way, so a TUI fed from a pipe exits before its first `Call` returns.
+- **Drain the inbox with a non-blocking receive, then quit.** This catches an answer already waiting to be sent. It still drops one that is on its way, such as a `Call` in the middle of a network read. It would also make the proposal depend on a ZE-025 addition, to fix only part of the problem.
+- **Wait on the inbox alone, and rely on the program to quit.** A program that ignores the end of input, which is most programs, would wait forever once its work is done, or die of ZE-025's deadlock panic.
+
+Delivering `InputEnded()` and ending when no routine is running covers every case. It needs nothing but a counter, and each program stays free to decide otherwise.
+
+### Color support as a `Bool`
+
+A first implementation gave `Terminal` a field `colors: fn() -> Bool`, and `run` stripped every frame with `plain` when it was `false`. It is simple, and it is enough for a terminal that has full color or none. It is rejected because it cannot express the two cases in between:
+
+- A 256-color terminal receiving an `Rgb` either shows it wrong, or loses all color.
+- A `NO_COLOR` user loses bold and reverse video along with color, when only color was declined.
+
+A union costs `fit` the work of parsing style sequences rather than only deleting them. It only has to parse the sequences `paint` itself emits, a closed set owned by the same module.
+
+### A terminal that strips color on write
+
+The real terminal's `write` could quietly remove escape sequences when color is off, and `run` would never need to know. This is rejected because `write` would then change what it is given, depending on a setting nobody at the call site can see. A test of `run` against a terminal without color would record different bytes than it was handed, and a scripted terminal would have to copy the stripping to stay representative. The terminal reports, and `run` acts in the open.
+
+## Future Directions
+
+- **Handing over the terminal.** Running `$EDITOR` or a pager from a TUI means leaving raw mode and giving standard input to a child process. ZE-025 notes this needs the host stream to be quiesced. An `Exec` effect can be added to `Effect` once a process module exists, without breaking programs.
+- **Rebuilding models.** Updating one field of a large `data` model means passing every other field to its constructor again. Unions of small phases keep this in check for now. If it becomes the common complaint about `tui` programs, it deserves a proposal of its own, for the language rather than for this module.
 
 ## Acknowledgements
 

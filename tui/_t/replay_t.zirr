@@ -1,0 +1,86 @@
+mod code.knabel.dev.zirric_lang.zirric.tui._t
+
+import terminal
+import time
+import tests { Test }
+import tests.assert
+import tui
+
+@Test()
+fn testKeepIsAStepWithNothingToDo() {
+	assert.equal(tui.Next(3, []), tui.keep(3))
+}
+
+@Test()
+fn testAStepComparesWholeWithEquals() {
+	assert.equal(tui.Next(0, [tui.Quit()]), tui.Next(0, [tui.Quit()]))
+}
+
+@Test()
+fn testReplayRunsTheStepsRunWouldInTheSameOrder() {
+	const trace = tui.replay(counter, size, [terminal.key("up"), terminal.key("up"), terminal.key("q")])
+	assert.all([
+		assert.equal(2, trace.model),
+		assert.isTrue(trace.quit),
+		// The first frame is the one drawn for the Resize every program starts with.
+		assert.equal(["Count: 0", "Count: 1", "Count: 2", "Count: 2"], trace.frames),
+	])
+}
+
+@Test()
+fn testReplayIgnoresMessagesAfterAQuit() {
+	const trace = tui.replay(counter, size, [terminal.key("q"), terminal.key("up")])
+	assert.all([
+		assert.equal(0, trace.model),
+		assert.equal(2, len(trace.frames)),
+		assert.isTrue(trace.quit),
+	])
+}
+
+@Test()
+fn testReplayReportsNoQuitWhenNoneWasAskedFor() {
+	assert.isFalse(tui.replay(counter, size, [terminal.key("up")]).quit)
+}
+
+@Test()
+fn testReplayRecordsStartsEffectsFirst() {
+	const program = tui.Program(
+		tui.Next(0, [tui.Call(_never), tui.After(time.milliseconds(1), "beat")]),
+		fn(model, msg) { tui.keep(model) },
+		fn(model) { "" },
+		[],
+	)
+	const trace = tui.replay(program, size, [])
+	assert.all([
+		assert.equal(2, len(trace.effects)),
+		assert.isTrue(trace.effects[0] is tui.Call),
+		assert.isTrue(trace.effects[1] is tui.After),
+		assert.equal(tui.After(time.milliseconds(1), "beat"), trace.effects[1]),
+	])
+}
+
+@Test()
+fn testReplayRecordsACallWithoutCallingIt() {
+	var ran = false
+	const program = tui.Program(
+		tui.Next("waiting", [tui.Call(fn() {
+			ran = true
+			return "loaded"
+		})]),
+		fn(model, msg) { tui.keep(model) },
+		fn(model) { model },
+		[],
+	)
+	const trace = tui.replay(program, size, [])
+	const answer = trace.effects[0].task()
+	assert.all([
+		// Nothing ran until the test itself called the task.
+		assert.equal("loaded", answer),
+		assert.isTrue(ran),
+		assert.equal("waiting", trace.model),
+	])
+}
+
+fn _never() -> Any {
+	void
+}

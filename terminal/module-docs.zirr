@@ -1,0 +1,24 @@
+// A terminal as a capability, and its input as a union of events.
+//
+// > Three things only the host can do, and nothing more.
+//
+// Raw mode, key decoding and the size of the window need the operating system, so they enter a program the way every other host facility does: `os.terminal()` hands out the real one, and nothing else touches it. A `Terminal` is then an ordinary value holding functions, like `fs.FileSystem` and `co.Timer` are, so `scripted` can stand in for it in a test.
+//
+// Input arrives already decoded. An arrow key reaches the host as the three bytes `ESC [ A`, split across reads at its whim; what a program receives is `Key("up", "")`. A key is identified by one canonical `name`, which is what `switch` matches, and `text` is what it would insert — so a text input appends `key.text` and never needs to know the name of every printable key.
+//
+// | Kind      | Names                                                                                                               |
+// | --------- | ------------------------------------------------------------------------------------------------------------------- |
+// | Printable | the character itself: `"a"`, `"A"`, `"7"`, `"?"`; the space bar is `"space"`                                         |
+// | Editing   | `"enter"`, `"tab"`, `"backspace"`, `"delete"`, `"esc"`, `"insert"`                                                  |
+// | Movement  | `"up"`, `"down"`, `"left"`, `"right"`, `"home"`, `"end"`, `"pgup"`, `"pgdown"`                                       |
+// | Function  | `"f1"` … `"f12"`                                                                                                    |
+// | Modified  | modifiers in the fixed order `ctrl+`, `alt+`, `shift+`: `"ctrl+c"`, `"alt+enter"`, `"shift+tab"`, `"ctrl+alt+left"` |
+//
+// An uppercase letter is `"A"`, not `"shift+a"`, because that is what the user typed. `ctrl+c` is a key like any other: raw mode turns it into input, and a program decides what it means.
+//
+// `palette` says what styling reaches the screen, as one of `Plain`, `Monochrome`, `Ansi16`, `Ansi256` or `TrueColor`. It is a union rather than a `Bool` because the answer has two independent parts: how many colors the terminal shows, and whether it wants color at all — `NO_COLOR` declines color without declining bold. The host guesses in one order: `TERM=dumb`, then `NO_COLOR`, then `COLORTERM`, then a `TERM` mentioning `256color`, and sixteen colors otherwise. The terminal only reports it; `write` passes every byte through unchanged, and [`tui.run`](/stdlib/tui) is what decides what to write.
+//
+// Following [ZE-025](/proposals/ZE-025-routines-and-channels), the module decides where a routine gives way, not the value behind it. `next` and `write` are switch points whatever terminal they are given, so a scripted terminal interleaves at the same points the real one does.
+//
+// This module is the vocabulary. Running an interactive program on top of it is what [`tui`](/stdlib/tui) is for.
+mod code.knabel.dev.zirric_lang.zirric.terminal

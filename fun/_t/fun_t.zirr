@@ -3,7 +3,8 @@ mod code.knabel.dev.zirric_lang.zirric.fun._t
 import tests { Test }
 import tests.assert
 
-import fun
+import fun { Zipped }
+import strings
 
 fn toArray(v) {
 	var result = []
@@ -77,6 +78,75 @@ fn testFlip() -> Result {
 	assert.all([
 		assert.equal(3, subtract(5, 2)),
 		assert.equal(-3, flipped(5, 2)),
+	])
+}
+
+@Test()
+fn testCurry() -> Result {
+	const add3 = fn(a, b, c) { a + b + c }
+	const add = fun.curry(fn(a, b) { a + b })
+	const inc = add(1)
+	assert.all([
+		// Only the first argument is curried, so the two that are left arrive together.
+		assert.equal(6, fun.curry(add3)(1)(2, 3)),
+		assert.equal(3, add(1)(2)),
+		assert.equal(42, inc(41)),
+		// Binding an argument must leave the function it was bound to alone, so inc stays usable.
+		assert.equal(11, inc(10)),
+	])
+}
+
+@Test()
+fn testCurryOfOneArgumentIsTheFunctionItself() -> Result {
+	const double = fn(x) { x * 2 }
+	assert.all([
+		assert.equal(42, fun.curry(double)(21)),
+		assert.equal(1, fun.curry(double).arity),
+	])
+}
+
+@Test()
+fn testCurryOfNamedFunction() -> Result {
+	// A module's own function carries an arity just as a closure does.
+	assert.equal(false, fun.curry(fun.negate)(fn(x) { x > 0 })(1))
+}
+
+@Test()
+fn testCurryOfExternFunction() -> Result {
+	// An extern function is called by the host rather than by a frame of its own, and curry has to reach it all the same.
+	const startsWith = fun.curry(strings.hasPrefix)("zirric")
+	assert.all([
+		assert.equal(true, startsWith("zir")),
+		assert.equal(false, startsWith("ric")),
+	])
+}
+
+@Test()
+fn testCurryOfDataType() -> Result {
+	// A constructor is callable too, and reports the arity its fields give it.
+	const pairWithOne = fun.curry(Zipped)(1)
+	const pair = pairWithOne("a")
+	assert.all([
+		assert.equal(1, pair.first),
+		assert.equal("a", pair.second),
+		assert.equal(true, pair is Zipped),
+		// A data type reports no name of its own, so what is partly applied has to take it from the declaration.
+		assert.equal("Zipped", pairWithOne.name),
+	])
+}
+
+@Test()
+fn testCurryOfCurried() -> Result {
+	// Currying what is already partly applied peels the next argument off what is left of it.
+	assert.equal(6, fun.curry(fun.curry(fn(a, b, c) { a + b + c })(1))(2)(3))
+}
+
+@Test()
+fn testCurriedReportsWhatIsLeft() -> Result {
+	const curried = fun.curry(fn(a, b, c) { a + b + c })
+	assert.all([
+		assert.equal(1, curried.arity),
+		assert.equal(2, curried(1).arity),
 	])
 }
 

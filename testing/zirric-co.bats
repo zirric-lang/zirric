@@ -96,3 +96,12 @@ teardown() {
   # It would take the full five seconds if the scope waited for the abandoned read.
   [[ "$output" == *"elapsed=0s"* || "$output" == *"elapsed=1s"* || "$output" == *"elapsed=2s"* ]]
 }
+
+@test "a scope whose body unwinds stops the routines it started" {
+  setup_fixture "$BATS_TEST_DIRNAME/zirric-co-fixtures/unwinding-scope"
+
+  run_zirric run main.zirr
+  [ "$status" -ne 0 ]
+  [[ "$output" == *"the body gave up"* ]]
+  [[ "$output" != *"deadlock"* ]]
+}

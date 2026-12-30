@@ -197,6 +197,9 @@ func (vm *VM) hasAttribute(v runtime.RuntimeValue, attrConstId runtime.TypeId) b
 func (vm *VM) CallFunction(fn runtime.RuntimeValue, args ...runtime.RuntimeValue) (runtime.RuntimeValue, error) {
 	var closure *runtime.Closure
 	switch callee := fn.(type) {
+	case *runtime.PartialFunc:
+		// The bound arguments lead, exactly as the call opcode splices them in.
+		return vm.CallFunction(callee.Fn, append(append(make([]runtime.RuntimeValue, 0, len(callee.Bound)+len(args)), callee.Bound...), args...)...)
 	case *runtime.CompiledFunction:
 		closure = runtime.MakeClosure(callee, nil)
 	case *runtime.Closure:
@@ -210,9 +213,7 @@ func (vm *VM) CallFunction(fn runtime.RuntimeValue, args ...runtime.RuntimeValue
 
 	stopIdx := vm.framesIdx
 	frame := newClosureFrame(closure, vm.sp)
-	for i, arg := range args {
-		frame.locals[i] = arg
-	}
+	copy(frame.locals, args)
 	vm.pushFrame(frame)
 	if err := vm.runTaskBounded(TaskId(rand.Uint64()), stopIdx); err != nil {
 		return nil, err

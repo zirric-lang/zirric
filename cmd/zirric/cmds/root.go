@@ -9,6 +9,7 @@ import (
 	"strings"
 
 	"code.knabel.dev/zirric-lang/zirric/pkg/diag"
+	"code.knabel.dev/zirric-lang/zirric/pkg/runtime"
 
 	"charm.land/lipgloss/v2"
 	"github.com/charmbracelet/colorprofile"
@@ -16,6 +17,9 @@ import (
 )
 
 func Execute() error {
+	// A program that owned the terminal gets it back here, whether it ended well, badly or by panicking: Zirric has no defer of its own to do it with.
+	defer runtime.RestoreTerminals()
+
 	delimiter := slices.Index(os.Args, "--")
 
 	var cmdArgs []string
@@ -46,7 +50,9 @@ func Execute() error {
 }
 
 // reportError writes an error to stderr, with the source line it refers to when it names one.
+// The terminal is given back first, so a message about a program that panicked mid-frame is not written into a raw-mode screen.
 func reportError(err error) {
+	runtime.RestoreTerminals()
 	fmt.Fprintln(os.Stderr, "Error:", diag.Render(err, readSourceForDiagnostic))
 }
 

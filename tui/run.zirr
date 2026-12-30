@@ -1,0 +1,222 @@
+mod code.knabel.dev.zirric_lang.zirric.tui
+
+import arrays
+import co
+import fmt
+import strings
+import terminal
+import tui.layout
+import tui.style
+
+// Runs program on term until it quits or its input ends, and returns `Ok` of the last model.
+// term is the Result `os.terminal()` answers with, the way `fs.withFile` takes the result of `fs.open`, so an entry point needs no switch of its own: an `Err` is returned unchanged.
+fn run(program: Program, term: terminal.Terminal!, timer: co.Timer) -> Result {
+	switch term {
+	case is Err:
+		return term
+	case is Ok:
+	}
+	const t = term.value
+	const entered = terminal.enter(t, program.modes)
+	switch entered {
+	case is Err:
+		return entered
+	case is Ok:
+	}
+	const outcome = co.scope(fn(s) { _loop(s, program, t, timer) })
+	terminal.leave(t)
+	return outcome
+}
+
+// Every routine the loop starts sends this after its last message. It never reaches `update`.
+data _Finished
+
+// The loop needs nothing beyond `co`: the scope owns every routine an effect starts, and the model is only ever touched here.
+fn _loop(s: co.Scope, program: Program, t: terminal.Terminal, timer: co.Timer) -> Result {
+	const fullScreen = arrays.contains(program.modes, terminal.FullScreen())
+	const palette = terminal.palette(t)
+	var frame = ""
+	var painted = []
+	const draw = fn(next: String) {
+		frame = next
+		const lines = _frameLines(next, terminal.size(t), fullScreen, palette)
+		terminal.write(t, _repaint(painted, lines, fullScreen))
+		painted = lines
+		return void
+	}
+	const printAbove = fn(text: String) {
+		if !fullScreen {
+			terminal.write(t, _erase(painted) + style.fit(text, palette) + "\r\n")
+			painted = []
+			draw(frame)
+		}
+		return void
+	}
+
+	const inbox = co.channel(0)
+	// Input is dropped from this list once it closes: a closed channel is always ready, and would outrank an answer waiting in the inbox.
+	var sources = [terminal.events(s, t), inbox]
+	var model = program.start.model
+	var running = 0
+
+	// Starts a routine the loop keeps count of. One routine runs at a time, so a plain var is safe.
+	const start = fn(body) {
+		running = running + 1
+		co.spawn(s, fn() {
+			body()
+			// Counted out before the marker is sent, so `running` is already right when the loop receives it.
+			running = running - 1
+			co.send(inbox, _Finished())
+			return Ok(void)
+		})
+		return void
+	}
+
+	// One step: update, draw, perform. True once the program has quit.
+	const handle = fn(message) {
+		const next = _step(program, model, message)
+		model = next.model
+		draw(program.view(model))
+		return _perform(s, start, inbox, timer, next.effects, printAbove)
+	}
+
+	// Every program learns its size the same way it learns it later.
+	const size = terminal.size(t)
+	var quitting = _perform(s, start, inbox, timer, program.start.effects, printAbove)
+	if !quitting {
+		quitting = handle(terminal.Resize(size.width, size.height))
+	}
+	for !quitting {
+		// Input first: a key waiting alongside a task result is handled first, so the user is never kept behind work they may be about to cancel.
+		const selected = co.select(sources)
+		switch selected {
+		case is co.Closed:
+			// Only input closes, and only once.
+			sources = [inbox]
+			quitting = handle(InputEnded()) || running == 0
+		case is co.Received:
+			quitting = if selected.value is _Finished {
+				len(sources) == 1 && running == 0
+			} else {
+				handle(selected.value)
+			}
+		}
+	}
+	co.cancel(s)
+	if !fullScreen && len(painted) > 0 {
+		terminal.write(t, "\r\n")
+	}
+	return Ok(model)
+}
+
+// An update that answers with anything but a `Next` is a bug in the program, and the loop says so rather than carrying a half-model forward.
+fn _step(program: Program, model, message) -> Next {
+	const next = program.update(model, message)
+	switch next {
+	case is Next:
+		return next
+	}
+	panic("tui: update answered with " + fmt.sprint(next) + ", which is no tui.Next")
+}
+
+fn _perform(s: co.Scope, start: Func, inbox: co.Channel, timer: co.Timer, effects: [Effect], printAbove: fn(String) -> Void) -> Bool {
+	var quitting = false
+	for effect <- effects {
+		switch effect {
+		case is Quit:
+			quitting = true
+		case is After:
+			start(fn() {
+				co.sleep(timer, effect.delay)
+				co.send(inbox, Ticked(effect.tag))
+				return void
+			})
+		case is Call:
+			start(fn() {
+				co.send(inbox, effect.task())
+				return void
+			})
+		case is Stream:
+			start(fn() {
+				for message <- co.produce(s, effect.body) {
+					co.send(inbox, message)
+				}
+				return void
+			})
+		case is Print:
+			printAbove(effect.text)
+		}
+	}
+	return quitting
+}
+
+// The lines of a frame as they will appear: fitted to what the terminal can show, cut at its width, and in full screen no taller than its height.
+// The palette is applied once per frame, in one visible place: `view` never has to ask, and `write` never has to guess.
+fn _frameLines(frame: String, size: terminal.Size, fullScreen: Bool, palette: terminal.Palette) -> [String] {
+	const lines = strings.split(layout.truncate(style.fit(frame, palette), size.width), "\n")
+	if fullScreen && len(lines) > size.height {
+		return arrays.slice(lines, 0, size.height)
+	}
+	return lines
+}
+
+fn _repaint(painted: [String], lines: [String], fullScreen: Bool) -> String {
+	if fullScreen {
+		return _repaintScreen(painted, lines)
+	}
+	return _repaintInline(painted, lines)
+}
+
+// Inline, the frame grows and shrinks from where the cursor was. A line equal to the one on screen is not rewritten, so a burst of frames stays cheap.
+// The cursor rests on the frame's last line, which is where the next repaint starts counting from.
+fn _repaintInline(painted: [String], lines: [String]) -> String {
+	const rows = if len(painted) > len(lines) { len(painted) } else { len(lines) }
+	if rows == 0 {
+		return ""
+	}
+	var out = _up(len(painted) - 1)
+	var row = 0
+	for row < rows {
+		out = out + "\r"
+		if row >= len(lines) {
+			out = out + "\x1b[K"
+		} else if row >= len(painted) || lines[row] != painted[row] {
+			out = out + lines[row] + "\x1b[K"
+		}
+		if row < rows - 1 {
+			out = out + "\n"
+		}
+		row = row + 1
+	}
+	return out + _up(rows - len(lines))
+}
+
+// In full screen the frame owns the whole screen, so a changed line is addressed by its row.
+fn _repaintScreen(painted: [String], lines: [String]) -> String {
+	var out = ""
+	var row = 0
+	for row < len(lines) {
+		if row >= len(painted) || lines[row] != painted[row] {
+			out = out + "\x1b[" + (row + 1) + ";1H" + lines[row] + "\x1b[K"
+		}
+		row = row + 1
+	}
+	if len(painted) > len(lines) {
+		out = out + "\x1b[" + (len(lines) + 1) + ";1H\x1b[J"
+	}
+	return out
+}
+
+fn _erase(painted: [String]) -> String {
+	if len(painted) == 0 {
+		return ""
+	}
+	return _up(len(painted) - 1) + "\r\x1b[J"
+}
+
+fn _up(rows: Int) -> String {
+	if rows <= 0 {
+		return ""
+	}
+	return "\x1b[" + rows + "A"
+}

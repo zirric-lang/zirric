@@ -1,0 +1,16 @@
+mod co_unwinding_scope
+
+import co
+import time
+
+// Nothing will ever feed the channel, so the scope can only end by stopping the routine waiting on it.
+co.scope(fn(s) {
+	const blocked = co.channel(0)
+	co.spawn(s, fn() {
+		co.receive(blocked)
+		return Ok(void)
+	})
+	// A switch point, so the routine really is waiting by the time the body gives up.
+	co.sleep(co.immediateTimer(), time.zero())
+	panic("the body gave up")
+})

@@ -1,0 +1,64 @@
+mod code.knabel.dev.zirric_lang.zirric.tui._t
+
+import co
+import fmt
+import tui.style
+import terminal
+import tui
+
+// The size every test in this module gives its terminal.
+const size = terminal.Size(40, 5)
+
+// The program every test in this module drives, kept as small as a program can be.
+const counter = tui.Program(tui.keep(0), _count, _showCount, [])
+
+fn _count(count: Int, msg) -> tui.Next {
+	switch msg {
+	case is terminal.Key:
+		return switch msg.name {
+		case "up":
+			tui.keep(count + 1)
+		case "down":
+			tui.keep(count - 1)
+		case "q":
+			tui.Next(count, [tui.Quit()])
+		case _:
+			tui.keep(count)
+		}
+	}
+	return tui.keep(count)
+}
+
+fn _showCount(count: Int) -> String {
+	"Count: " + fmt.sprint(count)
+}
+
+// A terminal whose input never ends, so the loop waits on its inbox rather than stopping at end of input.
+fn _patient() -> terminal.Terminal {
+	const never = co.channel(0)
+	return terminal.Terminal(
+		fn(modes) { Ok(void) },
+		fn() { void },
+		fn() { terminal.Size(40, 5) },
+		fn() { co.receive(never) },
+		fn(text) { void },
+		fn() { terminal.TrueColor() },
+	)
+}
+
+// The same program with a styled view, for the two tests about whether styling reaches the screen.
+const styledCounter = tui.Program(tui.keep(0), _count, _showCountBold, [])
+
+fn _showCountBold(count: Int) -> String {
+	style.paint(_showCount(count), [style.Bold(), style.Fg(style.cyan)])
+}
+
+// A scripted terminal reporting the given palette. Only that one field differs, so nothing else about the double can drift.
+fn _screenWith(palette: terminal.Palette, events: [terminal.Event]) -> terminal.Script {
+	const script = terminal.scripted(size, events)
+	const t = script.terminal
+	return terminal.Script(
+		terminal.Terminal(t.enter, t.leave, t.size, t.next, t.write, fn() { palette }),
+		script.output,
+	)
+}

@@ -145,16 +145,26 @@ func MakeDataValueNamed(caller VMCaller, moduleName string, typeName string, fie
 	if !ok {
 		return nil, fmt.Errorf("%s.%s is %s, not a data type", moduleName, typeName, TypeName(member))
 	}
+	return MakeDataValueFields(dataType, fields)
+}
+
+// MakeDataValueFields builds a value of an already resolved type, taking its fields by name.
+// Resolving once and building many times is what lets a host goroutine produce values without calling back into the VM.
+func MakeDataValueFields(dataType *DataType, fields map[string]RuntimeValue) (RuntimeValue, error) {
+	if dataType == nil {
+		return nil, fmt.Errorf("no data type to build")
+	}
+	name := dataType.Symbol.Name
 	values := make([]RuntimeValue, len(dataType.FieldSymbols))
 	for i, field := range dataType.FieldSymbols {
 		value, ok := fields[field.Name]
 		if !ok {
-			return nil, fmt.Errorf("%s.%s is missing field %q", moduleName, typeName, field.Name)
+			return nil, fmt.Errorf("%s is missing field %q", name, field.Name)
 		}
 		values[i] = value
 	}
 	if len(fields) != len(values) {
-		return nil, fmt.Errorf("%s.%s takes %d fields, got %d", moduleName, typeName, len(values), len(fields))
+		return nil, fmt.Errorf("%s takes %d fields, got %d", name, len(values), len(fields))
 	}
 	return MakeDataValue(dataType, values), nil
 }

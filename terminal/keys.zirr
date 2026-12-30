@@ -1,0 +1,25 @@
+mod code.knabel.dev.zirric_lang.zirric.terminal
+
+import strings
+
+// The `Key` a terminal sends for a canonical name, which is how a test writes a keystroke.
+// `key("a")` is `Key("a", "a")` and `key("down")` is `Key("down", "")`.
+fn key(name: String) -> Key {
+	Key(name, _inserted(name))
+}
+
+// One `Key` per character of text, so a test reads like the keystrokes it stands for.
+fn typed(text: String) -> [Key] {
+	return for index <- Range(0, strings.count(text)) { key(strings.from(strings.charAt(text, index))) }
+}
+
+// What a key of this name inserts. Only a single printable character inserts anything, and the space bar is spelled out.
+fn _inserted(name: String) -> String {
+	if name == "space" {
+		return " "
+	}
+	if strings.count(name) == 1 {
+		return name
+	}
+	return ""
+}

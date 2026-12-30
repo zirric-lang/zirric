@@ -43,3 +43,14 @@ teardown() {
   [[ "$output" == *"the task ran"* ]]
   [[ "$output" != *"TAP version"* ]]
 }
+
+@test "test reports a test module that does not parse instead of finding no tests in it" {
+  # A module the resolver could not read used to be dropped without a word, so a test module that stopped
+  # compiling looked like one holding no tests, and the run still passed.
+  setup_fixture "$BATS_TEST_DIRNAME/zirric-test-fixtures/unparsable"
+
+  run_zirric test
+  [ "$status" -ne 0 ]
+  [[ "$output" == *"unparsable.thing._t"* ]]
+  [[ "$output" == *"does not compile"* ]]
+}

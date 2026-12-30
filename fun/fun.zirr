@@ -41,6 +41,10 @@ fn flip(f: fn(Any, Any) -> Any) -> fn(Any, Any) -> Any {
 	fn(a, b) { f(b, a) }
 }
 
+// Returns a function that takes f's first argument and gives back f with that argument bound — a function of the arguments that are left, so curry(add3)(1)(2, 3) is add3(1, 2, 3). Only the first argument is peeled off; the rest stay a single call.
+// f is anything callable, a data type's constructor as readily as a function, and how much it takes is read off the value rather than written down here: currying a one-argument f is f itself, and one taking nothing at all is an error.
+extern fn curry(f: Any) -> fn(Any) -> Any
+
 // A lazily-evaluated @Iterable, as returned by map/filter/flatMap. Nothing runs until something actually iterates it — a `for` loop, reduce, or any other @Iterable consumer.
 @Iterable(_lazyIterate)
 data _lazy {

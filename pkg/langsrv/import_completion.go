@@ -48,7 +48,7 @@ func importNameContext(text string, pos protocol.Position) (startPos protocol.Po
 	// Everything to the cursor must be identifier chars and dots; a '{' or '=' means this isn't the module-name position.
 	for i < col {
 		c := line[i]
-		if !(isSimpleIdentByte(c) || c == '.') {
+		if !isSimpleIdentByte(c) && c != '.' {
 			return protocol.Position{}, false
 		}
 		i++

@@ -1,0 +1,8 @@
+mod tui_update_answers_wrong
+
+import terminal
+import tui
+
+const app = tui.Program(tui.keep(0), fn(model, msg) { 42 }, fn(model) { "" }, [])
+
+tui.replay(app, terminal.Size(10, 2), [])

@@ -36,12 +36,17 @@ That is what makes the rest testable. A function that takes a [`fs.FileSystem`](
 - [`random`](../random/index.md)
   - [`arrays`](../arrays/index.md)
     - [`ranges`](../ranges/index.md)
+- [`terminal`](../terminal/index.md)
+  - [`arrays`](../arrays/index.md)
+  - [`co`](../co/index.md)
+  - [`strings`](../strings/index.md)
+    - [`ranges`](../ranges/index.md)
 
 ---
 
 ## Contents
 
-- **Functions** — [`args`](#args), [`cwd`](#cwd), [`env`](#env), [`exit`](#exit), [`fastRandom`](#fastrandom), [`fs`](#fs), [`monotonicClock`](#monotonicclock), [`stderr`](#stderr), [`stdin`](#stdin), [`stdout`](#stdout), [`strongRandom`](#strongrandom), [`systemClock`](#systemclock), [`timer`](#timer)
+- **Functions** — [`args`](#args), [`cwd`](#cwd), [`env`](#env), [`exit`](#exit), [`fastRandom`](#fastrandom), [`fs`](#fs), [`monotonicClock`](#monotonicclock), [`stderr`](#stderr), [`stdin`](#stdin), [`stdout`](#stdout), [`strongRandom`](#strongrandom), [`systemClock`](#systemclock), [`terminal`](#terminal), [`timer`](#timer)
 
 ---
 
@@ -49,7 +54,7 @@ That is what makes the rest testable. A function that takes a [`fs.FileSystem`](
 
 ### `args` {#args}
 
-<small>`os/shim.zirr:25`</small>
+<small>`os/shim.zirr:26`</small>
 
 ```zirric
 extern fn args() -> [String]
@@ -61,7 +66,7 @@ Returns the command line arguments as an array of strings.
 
 ### `cwd` {#cwd}
 
-<small>`os/shim.zirr:32`</small>
+<small>`os/shim.zirr:33`</small>
 
 ```zirric
 extern fn cwd() -> String
@@ -74,7 +79,7 @@ The filesystem os.fs returns is rooted at the host's own root, so this is what a
 
 ### `env` {#env}
 
-<small>`os/shim.zirr:22`</small>
+<small>`os/shim.zirr:23`</small>
 
 ```zirric
 extern fn env(key: String) -> String
@@ -86,7 +91,7 @@ Returns the value of the environment variable with the given key.
 
 ### `exit` {#exit}
 
-<small>`os/shim.zirr:19`</small>
+<small>`os/shim.zirr:20`</small>
 
 ```zirric
 extern fn exit(code: Int) -> Void
@@ -98,7 +103,7 @@ Terminates the process with the given exit code.
 
 ### `fastRandom` {#fastrandom}
 
-<small>`os/shim.zirr:35`</small>
+<small>`os/shim.zirr:36`</small>
 
 ```zirric
 extern fn fastRandom() -> random.Source
@@ -110,7 +115,7 @@ A fast generator seeded from the clock. Suitable for simulations and sampling, n
 
 ### `fs` {#fs}
 
-<small>`os/shim.zirr:28`</small>
+<small>`os/shim.zirr:29`</small>
 
 ```zirric
 extern fn fs() -> fs.FileSystem
@@ -122,7 +127,7 @@ Returns the host's own filesystem, rooted so that absolute paths resolve as writ
 
 ### `monotonicClock` {#monotonicclock}
 
-<small>`os/shim.zirr:52`</small>
+<small>`os/shim.zirr:57`</small>
 
 ```zirric
 fn monotonicClock() -> clock.MonotonicClock
@@ -134,7 +139,7 @@ The host's monotonic clock, which only moves forward and is the one to measure e
 
 ### `stderr` {#stderr}
 
-<small>`os/shim.zirr:16`</small>
+<small>`os/shim.zirr:17`</small>
 
 ```zirric
 extern fn stderr() -> @io.Writer
@@ -146,7 +151,7 @@ Returns a Writer for the standard error stream.
 
 ### `stdin` {#stdin}
 
-<small>`os/shim.zirr:13`</small>
+<small>`os/shim.zirr:14`</small>
 
 ```zirric
 extern fn stdin() -> @io.Reader
@@ -158,7 +163,7 @@ Returns a Reader for the standard input stream.
 
 ### `stdout` {#stdout}
 
-<small>`os/shim.zirr:10`</small>
+<small>`os/shim.zirr:11`</small>
 
 ```zirric
 extern fn stdout() -> @io.Writer
@@ -170,7 +175,7 @@ Returns a Writer for the standard output stream.
 
 ### `strongRandom` {#strongrandom}
 
-<small>`os/shim.zirr:38`</small>
+<small>`os/shim.zirr:39`</small>
 
 ```zirric
 extern fn strongRandom() -> random.Source
@@ -182,7 +187,7 @@ The host's cryptographic generator. Slower, and the only one to use for tokens, 
 
 ### `systemClock` {#systemclock}
 
-<small>`os/shim.zirr:47`</small>
+<small>`os/shim.zirr:52`</small>
 
 ```zirric
 fn systemClock() -> clock.SystemClock
@@ -192,9 +197,22 @@ The host's wall clock, which reports civil time and can jump when the machine is
 
 ---
 
+### `terminal` {#terminal}
+
+<small>`os/shim.zirr:46`</small>
+
+```zirric
+extern fn terminal() -> term.Terminal!
+```
+
+Returns the terminal attached to standard input and output, or an Err when either is not a terminal.
+A pipe or a CI log is an expected failure rather than a bug, which is why this is a Result. Tests hand over terminal.scripted instead.
+
+---
+
 ### `timer` {#timer}
 
-<small>`os/shim.zirr:41`</small>
+<small>`os/shim.zirr:42`</small>
 
 ```zirric
 extern fn timer() -> co.Timer

@@ -30,8 +30,10 @@ import (
 	resultsfs "code.knabel.dev/zirric-lang/zirric/results"
 	stringsfs "code.knabel.dev/zirric-lang/zirric/strings"
 	tasksfs "code.knabel.dev/zirric-lang/zirric/tasks"
+	terminalfs "code.knabel.dev/zirric-lang/zirric/terminal"
 	testsfs "code.knabel.dev/zirric-lang/zirric/tests"
 	timefs "code.knabel.dev/zirric-lang/zirric/time"
+	tuifs "code.knabel.dev/zirric-lang/zirric/tui"
 	yamlfs "code.knabel.dev/zirric-lang/zirric/yaml"
 	"github.com/go-git/go-billy/v5"
 )
@@ -83,6 +85,8 @@ func DefaultStdlibProvider() (*embedreg.EmbedRegistry, error) {
 		embedreg.FSConfig{Name: "time", FS: timefs.FS},
 		embedreg.FSConfig{Name: "clock", FS: clockfs.FS},
 		embedreg.FSConfig{Name: "co", FS: cofs.FS},
+		embedreg.FSConfig{Name: "terminal", FS: terminalfs.FS},
+		embedreg.FSConfig{Name: "tui", FS: tuifs.FS},
 		embedreg.FSConfig{Name: "coding", FS: codingfs.FS},
 		embedreg.FSConfig{Name: "json", FS: jsonfs.FS},
 		embedreg.FSConfig{Name: "yaml", FS: yamlfs.FS},

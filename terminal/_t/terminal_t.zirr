@@ -1,0 +1,74 @@
+mod code.knabel.dev.zirric_lang.zirric.terminal._t
+
+import co
+import terminal
+import tests { Test }
+import tests.assert
+
+const size = terminal.Size(40, 5)
+
+@Test()
+fn testAPrintableKeyInsertsItself() {
+	assert.all([
+		assert.equal(terminal.Key("a", "a"), terminal.key("a")),
+		assert.equal(terminal.Key("A", "A"), terminal.key("A")),
+		assert.equal(terminal.Key("7", "7"), terminal.key("7")),
+		assert.equal(terminal.Key("?", "?"), terminal.key("?")),
+		assert.equal(terminal.Key("space", " "), terminal.key("space")),
+	])
+}
+
+@Test()
+fn testAKeyThatInsertsNothingCarriesAnEmptyText() {
+	assert.all([
+		assert.equal(terminal.Key("down", ""), terminal.key("down")),
+		assert.equal(terminal.Key("enter", ""), terminal.key("enter")),
+		assert.equal(terminal.Key("f1", ""), terminal.key("f1")),
+		assert.equal(terminal.Key("ctrl+c", ""), terminal.key("ctrl+c")),
+	])
+}
+
+@Test()
+fn testTypedReadsLikeTheKeystrokesItStandsFor() {
+	assert.equal([terminal.key("h"), terminal.key("i"), terminal.key("!")], terminal.typed("hi!"))
+}
+
+@Test()
+fn testScriptedHandsOutItsEventsAndThenEndsItsInput() {
+	const script = terminal.scripted(size, [terminal.key("up"), terminal.key("q")])
+	assert.all([
+		assert.equal(Some(terminal.key("up")), terminal.next(script.terminal)),
+		assert.equal(Some(terminal.key("q")), terminal.next(script.terminal)),
+		assert.equal(None(), terminal.next(script.terminal)),
+		assert.equal(None(), terminal.next(script.terminal)),
+	])
+}
+
+@Test()
+fn testScriptedReportsTheSizeItWasGiven() {
+	assert.equal(size, terminal.size(terminal.scripted(size, []).terminal))
+}
+
+@Test()
+fn testScriptedRecordsWhatIsWrittenToIt() {
+	const script = terminal.scripted(size, [])
+	terminal.write(script.terminal, "hello")
+	terminal.write(script.terminal, " world")
+	assert.equal("hello world", script.output())
+}
+
+@Test()
+fn testEnteringAndLeavingAScriptedTerminalIsHarmless() {
+	const script = terminal.scripted(size, [])
+	const entered = terminal.enter(script.terminal, [terminal.FullScreen()])
+	terminal.leave(script.terminal)
+	assert.equal(Ok(void), entered)
+}
+
+@Test()
+fn testEventsCarriesEveryEventAndClosesWhenInputEnds() {
+	const script = terminal.scripted(size, [terminal.key("a"), terminal.Resize(20, 3)])
+	assert.equal([terminal.key("a"), terminal.Resize(20, 3)], co.scope(fn(s) {
+		return for event <- terminal.events(s, script.terminal) { event }
+	}))
+}

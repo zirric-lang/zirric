@@ -1,0 +1,39 @@
+// Interactive terminal programs, where an update returns values and effects are data.
+//
+// > An update never does anything. It says what happens next.
+//
+// A program has three parts: a model, an `update` that answers one message with the next model, and a `view` that renders the model to a string. This is [the Elm architecture](https://guide.elm-lang.org/architecture/), by way of Charm's [Bubble Tea](https://github.com/charmbracelet/bubbletea), and the loop that drives it is written in plain Zirric on top of the routines and channels of [`co`](/stdlib/co).
+//
+// What differs is the governing rule: **effects are values.** An update returns a `Next` holding the new model and a list of `Effect` values, and the loop performs them. Two things follow. Every step of a program is comparable with `==`. And every program can be replayed in a test without a terminal, a timer or a routine — which is what `replay` does.
+//
+// ```zirric
+// fn update(count: Int, msg) -> tui.Next {
+// 	switch msg {
+// 	case is terminal.Key:
+// 		return switch msg.name {
+// 		case "up":
+// 			tui.keep(count + 1)
+// 		case "down":
+// 			tui.keep(count - 1)
+// 		case "q":
+// 			tui.Next(count, [tui.Quit()])
+// 		case _:
+// 			tui.keep(count)
+// 		}
+// 	}
+// 	return tui.keep(count)
+// }
+// ```
+//
+// A model is any value, and is often a `union`: a program that is loading, ready or failed is most honestly modelled as three members, and `update` then begins with a `switch` over the model. A message is any value too, from one of three sources — the terminal sends `terminal.Event` members, a timer sends `Ticked`, and `Call` and `Stream` send whatever their tasks produce.
+//
+// `update` and `view` never wait. All waiting happens in the loop and in the routines effects start, which is why one routine at a time is enough: the model has a single owner. This is a convention rather than a check — an update that reads a file still works, but it holds up the frame and cannot be replayed.
+//
+// A frame is drawn after every message, and line diffing is the only saving: frames are not coalesced. There is nothing to coalesce, because every message source is an unbuffered channel, so the loop's inbox never holds a backlog.
+//
+// **When input ends** — a pipe, a file, a heredoc — the loop stops selecting on input, sends `InputEnded()` once, and then keeps going until no routine the program started is still running. So the rule for most programs is *finish your work, then stop*: a picker fed from an empty pipe still reads its file, shows it, lets its last spinner tick lapse, and returns. A program that re-arms an `After` forever keeps running, exactly as it would at a terminal whose user never quits, and one for which that is wrong handles `InputEnded()`.
+//
+// There is no component type and no component attribute. By convention a component is a module with a `data` type for its state, a `new`, an `update`, a `view`, and a function per effect it starts. A parent keeps the component's state in its own model, forwards messages to its `update` and places its `view`, so a reader follows every message by reading the parent's `update`.
+//
+// [`tui.style`](/stdlib/tui/style) writes the escape sequences, [`tui.layout`](/stdlib/tui/layout) measures and arranges the strings, and [`terminal`](/stdlib/terminal) is the capability underneath. `run` fits each frame to the terminal's `Palette` on the way out, so a view never has to ask what the screen can show.
+mod code.knabel.dev.zirric_lang.zirric.tui

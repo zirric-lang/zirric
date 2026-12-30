@@ -1,0 +1,84 @@
+mod code.knabel.dev.zirric_lang.zirric.tui.style._t
+
+import terminal
+import tests { Test }
+import tests.assert
+import tui.style
+
+// The one painted string every palette below is tested against: one attribute and one of the terminal's own colors.
+const painted = style.paint("x", [style.Bold(), style.Fg(style.cyan)])
+
+@Test()
+fn testTrueColorLeavesAPaintedStringAlone() {
+	assert.equal("\x1b[1;38;5;6mx\x1b[0m", style.fit(painted, terminal.TrueColor()))
+}
+
+@Test()
+fn testAnsi256KeepsAnIndexAsItIs() {
+	assert.equal("\x1b[1;38;5;6mx\x1b[0m", style.fit(painted, terminal.Ansi256()))
+}
+
+@Test()
+fn testAnsi16WritesTheLegacyCodeForAnIndexItAlreadyHas() {
+	assert.equal("\x1b[1;36mx\x1b[0m", style.fit(painted, terminal.Ansi16()))
+}
+
+@Test()
+fn testMonochromeKeepsTheAttributeAndDropsTheColor() {
+	assert.equal("\x1b[1mx\x1b[0m", style.fit(painted, terminal.Monochrome()))
+}
+
+@Test()
+fn testPlainRemovesEveryStyleSequence() {
+	assert.all([
+		assert.equal("x", style.fit(painted, terminal.Plain())),
+		assert.equal("x", style.plain(painted)),
+	])
+}
+
+@Test()
+fn testAnExactColorBecomesTheNearestIndexOfTheCube() {
+	const red = style.paint("x", [style.Fg(style.Rgb(255, 0, 0))])
+	assert.all([
+		// 196 is the corner of the 6x6x6 cube that is exactly #ff0000.
+		assert.equal("\x1b[38;5;196mx\x1b[0m", style.fit(red, terminal.Ansi256())),
+		// 9 is xterm's bright red, written as the legacy code 91.
+		assert.equal("\x1b[91mx\x1b[0m", style.fit(red, terminal.Ansi16())),
+	])
+}
+
+@Test()
+fn testAnExactBackgroundMapsAsAForegroundDoes() {
+	const blue = style.paint("x", [style.Bg(style.Rgb(0, 0, 255))])
+	assert.all([
+		assert.equal("\x1b[48;5;21mx\x1b[0m", style.fit(blue, terminal.Ansi256())),
+		assert.equal("\x1b[104mx\x1b[0m", style.fit(blue, terminal.Ansi16())),
+	])
+}
+
+@Test()
+fn testAnIndexAboveFifteenBecomesTheNearestOfTheSixteen() {
+	const pink = style.paint("x", [style.Fg(style.Ansi(200))])
+	// 200 is #ff00d7, whose nearest of the sixteen is 13, xterm's bright magenta.
+	assert.equal("\x1b[95mx\x1b[0m", style.fit(pink, terminal.Ansi16()))
+}
+
+@Test()
+fn testAGrayOfTheRampBecomesTheNearestOfTheSixteen() {
+	const gray = style.paint("x", [style.Fg(style.Ansi(240))])
+	// 240 is #585858, whose nearest of the sixteen is 8, xterm's bright black.
+	assert.equal("\x1b[90mx\x1b[0m", style.fit(gray, terminal.Ansi16()))
+}
+
+@Test()
+fn testFitLeavesASequenceThatIsNoStyleAlone() {
+	assert.all([
+		assert.equal("\x1b[Kx", style.fit("\x1b[Kx", terminal.Plain())),
+		assert.equal("\x1b[2Ax", style.fit("\x1b[2Ax", terminal.Monochrome())),
+	])
+}
+
+@Test()
+fn testFitLeavesTextWithoutStylingAlone() {
+	assert.equal("nothing to fit", style.fit("nothing to fit", terminal.Ansi16()))
+}

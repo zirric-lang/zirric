@@ -12,6 +12,7 @@ extern type Channel {}
 
 // Runs body with a fresh scope, waits for every routine spawned into it, and returns body's value.
 // Nothing outlives the block: a forgotten `wait` never loses work, and no routine is left running behind it.
+// A body that unwinds cancels what it started rather than waiting for it, so a program that panicked does not hang on a routine nobody will feed any more.
 extern fn scope(body: fn(Scope) -> Any) -> Any
 
 // Starts body in a new routine owned by s and returns at once.
