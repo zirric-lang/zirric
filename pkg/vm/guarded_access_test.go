@@ -417,12 +417,12 @@ func TestGuardedAccessNeedsTheAttribute(t *testing.T) {
 		{
 			label: "?? on a value that is no option at all",
 			input: preludeShapes + `"plain" ?? "fallback"`,
-			err:   `?. and ?? require a value with @AnyOption, got String "plain"`,
+			err:   `testing:///test/test.zirr:31:1: ?. and ?? require a value with @AnyOption, got String "plain"`,
 		},
 		{
 			label: "!! on a value that is no result at all",
 			input: preludeShapes + `"plain" !! "fallback"`,
-			err:   `!. and !! require a value with @AnyResult, got String "plain"`,
+			err:   `testing:///test/test.zirr:31:1: !. and !! require a value with @AnyResult, got String "plain"`,
 		},
 		{
 			// Named where the conversion went wrong, rather than further along where the message would be about a missing field.
@@ -434,7 +434,7 @@ func TestGuardedAccessNeedsTheAttribute(t *testing.T) {
 			}
 			Broken("x")?.name
 			`,
-			err: `the @AnyOption of Broken answered with Int 42, which is no Option`,
+			err: `testing:///test/test.zirr:36:15: the @AnyOption of Broken answered with Int 42, which is no Option`,
 		},
 	}
 

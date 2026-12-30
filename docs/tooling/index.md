@@ -11,8 +11,9 @@ The whole toolchain is one binary. The compiler, language server, formatter, and
 
 ## Working in an editor
 
-- [Editor Configuration](/tooling/editor-configuration) — per-editor setup for Helix, Neovim, and any other LSP client.
+- [Editor Configuration](/tooling/editor-configuration) — per-editor setup for hang, Helix, Neovim, and any other LSP client.
 - [Language Server](/tooling/language-server) — `zirric lsp`, its transports, and the features it provides.
+- [Debugger](/tooling/debugger) — `zirric dap`, breakpoints, stepping, and variables.
 - [Code Formatter](/tooling/code-formatter) — `zirric fmt` and the canonical source layout.
 - [Tree Sitter](https://code.knabel.dev/zirric-lang/tree-sitter-zirric) — the grammar repository behind syntax highlighting.
 

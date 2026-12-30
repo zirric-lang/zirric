@@ -93,6 +93,29 @@ type Compiler struct {
 	funcDepth int
 	// optionJumps collects the short-circuits of the optional chain being compiled, all of which land at its end.
 	optionJumps []pendingJump
+	// debugging emits an op.Debug before every statement, giving a debugger a place to pause at.
+	debugging bool
+}
+
+// EnableDebugging compiles the program for a debugger: every statement starts with an op.Debug, and the debug table learns what each frame's slots are called.
+func (c *Compiler) EnableDebugging() {
+	c.debugging = true
+}
+
+// breakpoint emits an op.Debug positioned at node, where a debugger may pause before node runs.
+func (c *Compiler) breakpoint(node ast.Node) {
+	if !c.debugging || node == nil {
+		return
+	}
+	source := node.TokenLiteral().Source
+	if source == nil || source.Line <= 0 {
+		return
+	}
+	previous := c.position
+	c.position = source
+	c.emit(op.Debug)
+	c.position = previous
+	c.debug.MarkBreakpoint(source)
 }
 
 func New(moduleResolver resolver.ModuleResolver) *Compiler {
@@ -224,6 +247,30 @@ func (c *Compiler) attachPositions(scope *CompilationScope, name string) {
 		return
 	}
 	c.debug.Attach(scope.Instructions, name, scope.positions)
+	if c.debugging {
+		c.debug.Name(scope.Instructions, slotNames(scope))
+	}
+}
+
+// slotNames is what a debugger calls the local and captured slots of a scope.
+func slotNames(scope *CompilationScope) debuginfo.Names {
+	var names debuginfo.Names
+	for _, sym := range scope.locals {
+		name := ""
+		if sym != nil {
+			name = sym.Name
+		}
+		names.Locals = append(names.Locals, name)
+	}
+	if len(scope.freeMapping) > 0 && scope.freeTable != nil {
+		names.Free = make([]string, len(scope.freeMapping))
+		for symbolIdx, slot := range scope.freeMapping {
+			if symbolIdx < len(scope.freeTable.FreeSymbols) && slot < len(names.Free) {
+				names.Free[slot] = scope.freeTable.FreeSymbols[symbolIdx].Name
+			}
+		}
+	}
+	return names
 }
 
 func (c *Compiler) addConstant(v runtime.RuntimeValue) int {
@@ -251,11 +298,29 @@ func (c *Compiler) ensureLocalSlot(id int) {
 	}
 }
 
+// inlineScope appends a finished scope's instructions to the current one.
+// Their positions move along with them, or the instructions would no longer be traceable to source once they run as part of the current stream.
+func (c *Compiler) inlineScope(inlined *CompilationScope) {
+	current := c.scopes[c.scopeIdx]
+	base := len(current.Instructions)
+	current.Instructions = append(current.Instructions, inlined.Instructions...)
+	for _, entry := range inlined.positions {
+		current.positions = append(current.positions, debuginfo.Entry{Offset: base + entry.Offset, Source: entry.Source})
+	}
+	c.carryLocalsUp(inlined)
+}
+
 // carryLocalsUp widens the current scope to cover the local slots of a scope whose instructions were just inlined into it.
 // The inlined instructions keep their own SetLocal/GetLocal indices, so the frame that ends up running them must have at least as many slots, or the index reaches past the frame's locals at runtime.
 func (c *Compiler) carryLocalsUp(inlined *CompilationScope) {
 	for len(c.scopes[c.scopeIdx].locals) < len(inlined.locals) {
 		c.scopes[c.scopeIdx].locals = append(c.scopes[c.scopeIdx].locals, nil)
+	}
+	// The slots keep the names they had, so a debugger can still show them.
+	for i, sym := range inlined.locals {
+		if c.scopes[c.scopeIdx].locals[i] == nil {
+			c.scopes[c.scopeIdx].locals[i] = sym
+		}
 	}
 }
 

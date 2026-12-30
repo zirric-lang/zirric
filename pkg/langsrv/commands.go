@@ -27,6 +27,8 @@ const (
 	commandTest = "zirric.test"
 	// commandTaskPrefix identifies a specific Cavefile task to run: the full command is commandTaskPrefix+task.Name (e.g. "zirric.task.greet"), so a client's command palette can list/invoke each task individually instead of going through one generic "run a task" command with a name argument.
 	commandTaskPrefix = "zirric.task."
+	// commandDebugTest debugs a test or module of tests. Only the editor can start a debug session, so the command is the editor's to handle and is never advertised: a client forwards an advertised command to the server instead. Its argument is the launch configuration's test and cwd, ready for `zirric dap`.
+	commandDebugTest = "zirric.debugTest"
 )
 
 // executeCommandNames returns the commands to advertise as ExecuteCommandProvider.Commands: the two static ones, plus one commandTaskPrefix+name entry per Cavefile-declared task, if any are known yet.
@@ -55,6 +57,8 @@ func (ls *zirricLangserver) workspaceExecuteCommand(ctx *glsp.Context, params *p
 			return nil, err
 		}
 		return ls.startTestRun(ctx, names, params.WorkDoneToken)
+	case params.Command == commandDebugTest:
+		return nil, fmt.Errorf("%s starts a debug session, which only the editor can do: register it in the editor to launch `zirric dap` with its argument", commandDebugTest)
 	case strings.HasPrefix(params.Command, commandTaskPrefix):
 		name := strings.TrimPrefix(params.Command, commandTaskPrefix)
 		if name == "" {

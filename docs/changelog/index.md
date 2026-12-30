@@ -7,6 +7,10 @@ description: Release history of the Zirric programming language.
 
 ::: changelog
 
+== v0.2.2
+
+Programs can be debugged from an editor through `zirric dap`: breakpoints, stepping, the call stack and variables. [Full release notes →](/changelog/v0.2.2)
+
 == v0.2.1
 
 The language server gains code lenses with test results, quick fixes, inlay hints, semantic tokens, call and type hierarchies, rename-aware imports and formatting while you type, and answers about twenty times faster; `zirric test` runs single tests. [Full release notes →](/changelog/v0.2.1)

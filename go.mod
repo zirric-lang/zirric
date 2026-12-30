@@ -9,6 +9,7 @@ require (
 	github.com/go-git/go-git/v5 v5.19.2
 	github.com/goccy/go-yaml v1.19.2
 	github.com/google/go-cmp v0.7.0
+	github.com/google/go-dap v0.12.0
 	github.com/mattn/go-runewidth v0.0.24
 	github.com/metal-stack/v v1.0.3
 	github.com/muesli/cancelreader v0.2.2

@@ -14,6 +14,12 @@ import (
 // Table holds, for each stream of instructions, where each of them came from.
 type Table struct {
 	streams map[uintptr]*stream
+
+	// The fields below are only filled for a program compiled for debugging.
+	names       map[uintptr]named
+	breakpoints map[string]map[int]struct{}
+	globals     map[string][]Global
+	files       map[string]string
 }
 
 type stream struct {

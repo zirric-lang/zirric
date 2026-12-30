@@ -11,6 +11,8 @@ type (
 	StaticSource struct {
 		LogicalURI registry.LogicalURI
 		Contents   []byte
+		// Path is the file the contents were read from, if any.
+		Path string
 	}
 )
 
@@ -48,4 +50,9 @@ func (s *StaticSource) URI() registry.LogicalURI {
 
 func (s *StaticSource) Read() ([]byte, error) {
 	return s.Contents, nil
+}
+
+// Location implements registry.LocatedSource.
+func (s *StaticSource) Location() string {
+	return s.Path
 }

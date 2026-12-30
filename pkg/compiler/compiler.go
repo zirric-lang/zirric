@@ -11,6 +11,7 @@ import (
 	"code.knabel.dev/zirric-lang/zirric/pkg/analyzer"
 	"code.knabel.dev/zirric-lang/zirric/pkg/ast"
 	"code.knabel.dev/zirric-lang/zirric/pkg/cavefile"
+	"code.knabel.dev/zirric-lang/zirric/pkg/debuginfo"
 	"code.knabel.dev/zirric-lang/zirric/pkg/op"
 	"code.knabel.dev/zirric-lang/zirric/pkg/registry"
 	"code.knabel.dev/zirric-lang/zirric/pkg/resolver"
@@ -32,6 +33,10 @@ func (c *Compiler) Compile(node ast.Node) error {
 			c.position = source
 			defer func() { c.position = previous }()
 		}
+	}
+	switch node.(type) {
+	case *ast.StmtExpr, *ast.StmtAssign, ast.StmtIf, ast.StmtSwitch, ast.StmtFor, ast.StmtBreak, ast.StmtContinue, *ast.StmtReturn:
+		c.breakpoint(node)
 	}
 	switch node := node.(type) {
 	case *ast.ContextModule:
@@ -103,15 +108,8 @@ func (c *Compiler) Compile(node ast.Node) error {
 			}
 		}
 
-		scope := c.leaveScope()
-
 		// at its core this is fine, but shouldn't this be at the module level?
-		c.scopes[c.scopeIdx].Instructions = append(
-			c.scopes[c.scopeIdx].Instructions,
-			scope.Instructions...,
-		)
-
-		c.carryLocalsUp(scope)
+		c.inlineScope(c.leaveScope())
 
 		return nil
 
@@ -598,14 +596,20 @@ func (c *Compiler) compileFuncBody(block ast.Block) error {
 func (c *Compiler) compileTailStmt(stmt ast.Statement) (bool, error) {
 	switch stmt := stmt.(type) {
 	case *ast.StmtExpr:
+		c.breakpoint(stmt)
 		if err := c.Compile(stmt.Expr); err != nil {
 			return false, err
 		}
 		c.emit(op.Return)
 		return true, nil
 	case ast.StmtIf:
+		// An if with no else is handed back to Compile, which pauses before it itself.
+		if stmt.ElseBlock != nil {
+			c.breakpoint(stmt)
+		}
 		return c.compileTailStmtIf(stmt)
 	case ast.StmtSwitch:
+		c.breakpoint(stmt)
 		return c.compileTailStmtSwitch(stmt)
 	default:
 		return false, nil
@@ -897,6 +901,10 @@ func (c *Compiler) compileIterableForLoop(node ast.Node, body ast.Block, collect
 
 func (c *Compiler) compileLoopBlock(block ast.Block, continueJumps *[]int, breakJumps *[]int) error {
 	for _, stmt := range block {
+		switch stmt.(type) {
+		case ast.StmtBreak, ast.StmtContinue, ast.StmtIf, ast.StmtSwitch:
+			c.breakpoint(stmt)
+		}
 		switch stmt := stmt.(type) {
 		case ast.StmtBreak:
 			pos := c.emit(op.Jump, placeholderJumpAddress)
@@ -1217,6 +1225,7 @@ func (c *Compiler) compileExprForBlock(body ast.ExprForBody, arrayLocal int, con
 		case *ast.DeclConstant:
 			value = d.Value
 		}
+		c.breakpoint(decl)
 		err = c.Compile(value)
 		if err != nil {
 			return err
@@ -1233,6 +1242,7 @@ func (c *Compiler) compileExprForBlock(body ast.ExprForBody, arrayLocal int, con
 }
 
 func (c *Compiler) compileExprForStatement(stmt ast.Statement, arrayLocal int, continueJumps *[]int, breakJumps *[]int) error {
+	c.breakpoint(stmt)
 	switch stmt := stmt.(type) {
 	case *ast.StmtExpr:
 		c.emit(op.GetLocal, arrayLocal)
@@ -1768,6 +1778,7 @@ func (c *Compiler) compileSymbol(sym *ast.Symbol) error {
 		case ast.ExportScopeInternal, ast.ExportScopePublic:
 			c.enterScope(sym.ChildTable)
 
+			c.breakpoint(decl)
 			err := c.Compile(decl.Value)
 			if err != nil {
 				return err
@@ -1783,6 +1794,7 @@ func (c *Compiler) compileSymbol(sym *ast.Symbol) error {
 			if sym.LocalId == nil {
 				return errInvariant(sym.Decl, "the local %s was never given a local slot, which the analyzer assigns before compilation", decl.Name.Value)
 			}
+			c.breakpoint(decl)
 			err := c.Compile(decl.Value)
 			if err != nil {
 				return err
@@ -1815,6 +1827,7 @@ func (c *Compiler) compileSymbol(sym *ast.Symbol) error {
 		case ast.ExportScopeInternal, ast.ExportScopePublic:
 			c.enterScope(sym.ChildTable)
 
+			c.breakpoint(decl)
 			err := c.Compile(decl.Value)
 			if err != nil {
 				return err
@@ -1830,6 +1843,7 @@ func (c *Compiler) compileSymbol(sym *ast.Symbol) error {
 			if sym.LocalId == nil {
 				return errInvariant(sym.Decl, "the local %s was never given a local slot, which the analyzer assigns before compilation", decl.Name.Value)
 			}
+			c.breakpoint(decl)
 			err := c.Compile(decl.Value)
 			if err != nil {
 				return err
@@ -1917,6 +1931,9 @@ func (c *Compiler) compileContextModule(module *ast.ContextModule, id int) error
 		return nil
 	}
 	c.compiledModules[module] = id
+	if c.debugging {
+		c.declareDebugGlobals(module)
+	}
 	c.enterScope(module.Symbols)
 
 	for _, sym := range module.Symbols.Symbols {
@@ -1989,10 +2006,33 @@ func (c *Compiler) compileContextModule(module *ast.ContextModule, id int) error
 	c.globals[id] = scope
 	// The program being run is the module the compiler was handed, whatever its name: a script in a subdirectory belongs to that directory's module rather than to the project root, and its top-level code still has to run.
 	if c.entryModule == module {
-		c.scopes[c.scopeIdx].Instructions = append(c.scopes[c.scopeIdx].Instructions, scope.Instructions...)
-		c.carryLocalsUp(scope)
+		c.inlineScope(scope)
 	}
 	return nil
+}
+
+// declareDebugGlobals tells the debug table which module-level variables and constants a module has, and which files belong to it.
+func (c *Compiler) declareDebugGlobals(module *ast.ContextModule) {
+	name := string(module.Name)
+	tables := []*ast.SymbolTable{module.Symbols}
+	for _, src := range module.Files {
+		c.debug.DeclareFile(src.Path, name)
+		tables = append(tables, src.Symbols)
+	}
+	for _, table := range tables {
+		if table == nil {
+			continue
+		}
+		for _, sym := range table.Symbols {
+			if sym == nil || sym.GlobalId == nil || sym.Scope == ast.FreeScope {
+				continue
+			}
+			switch sym.Decl.(type) {
+			case *ast.DeclVariable, *ast.DeclConstant:
+				c.debug.DeclareGlobal(name, debuginfo.Global{Name: sym.Name, Id: *sym.GlobalId})
+			}
+		}
+	}
 }
 
 // compileSourceFileDecls compiles only the declarations of a source file (not statements).
@@ -2031,9 +2071,7 @@ func (c *Compiler) compileSourceFileDecls(node *ast.SourceFile) error {
 		}
 	}
 
-	scope := c.leaveScope()
-	c.scopes[c.scopeIdx].Instructions = append(c.scopes[c.scopeIdx].Instructions, scope.Instructions...)
-	c.carryLocalsUp(scope)
+	c.inlineScope(c.leaveScope())
 	return nil
 }
 

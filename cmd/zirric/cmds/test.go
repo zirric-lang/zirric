@@ -2,36 +2,14 @@ package cmds
 
 import (
 	"context"
-	"fmt"
-	"regexp"
-	"strings"
 
 	"github.com/spf13/cobra"
+
+	"code.knabel.dev/zirric-lang/zirric/pkg/orchestra"
 )
 
 func init() {
 	rootCmd.AddCommand(testCmd)
-}
-
-// defaultTestProgram is what `zirric test` runs when a project declares no task of its own.
-const defaultTestProgram = `import runner = tests.runner
-
-runner.runT()
-`
-
-// testNamePattern keeps a selected name from being anything but a dotted path, since it is spliced into generated source.
-var testNamePattern = regexp.MustCompile(`^[A-Za-z_][A-Za-z0-9_]*(\.[A-Za-z_][A-Za-z0-9_]*)*$`)
-
-// namedTestProgram runs only the tests names select: a test's full name, or a module's.
-func namedTestProgram(names []string) (string, error) {
-	quoted := make([]string, len(names))
-	for i, name := range names {
-		if !testNamePattern.MatchString(name) {
-			return "", fmt.Errorf("not a test or module name: %q", name)
-		}
-		quoted[i] = `"` + name + `"`
-	}
-	return "import runner = tests.runner\n\nrunner.runNamed([" + strings.Join(quoted, ", ") + "])\n", nil
 }
 
 var testCmd = &cobra.Command{
@@ -60,9 +38,9 @@ var testCmd = &cobra.Command{
 		if ran {
 			return err
 		}
-		program := defaultTestProgram
+		program := orchestra.DefaultTestProgram
 		if len(args) > 0 {
-			if program, err = namedTestProgram(args); err != nil {
+			if program, err = orchestra.NamedTestProgram(args); err != nil {
 				return err
 			}
 		}

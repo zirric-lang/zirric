@@ -60,6 +60,13 @@ type Source interface {
 	Read() ([]byte, error)
 }
 
+// LocatedSource is a Source read from a file, for tools such as a debugger that open it where it lies.
+type LocatedSource interface {
+	Source
+	// Location is the file's path on the host, which may not exist for a source that was never on disk.
+	Location() string
+}
+
 type LogicalURI string
 
 func (u LogicalURI) Join(segment string) LogicalURI {

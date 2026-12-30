@@ -179,6 +179,7 @@ func (o *Orchestra) ParseModule(ctx context.Context, mod registry.ResolvedModule
 	if err != nil {
 		return nil, err
 	}
+	resolver.RecordSources(mod)
 	mp := parser.NewModuleParse(mod)
 	mp.Decls().Parent = prelude.Decls
 	module, err := mp.Parse(mod)
@@ -199,6 +200,30 @@ func (o *Orchestra) ParseModule(ctx context.Context, mod registry.ResolvedModule
 }
 
 func (o *Orchestra) Compile(module *ast.ContextModule, resolver *ModuleResolver) (*compiler.Bytecode, error) {
+	return o.compile(module, resolver, false)
+}
+
+// CompileForDebugging compiles the program at path, a file or a module directory, with a place for a debugger to pause before every statement.
+// The resolver it returns knows every source the program was built from, which is how a debugger finds the files its positions name.
+func (o *Orchestra) CompileForDebugging(ctx context.Context, path string) (*compiler.Bytecode, *ModuleResolver, error) {
+	resolver, err := o.NewResolver()
+	if err != nil {
+		return nil, nil, err
+	}
+	var module *ast.ContextModule
+	if info, statErr := o.projectFS.Stat(path); statErr == nil && info.IsDir() {
+		module, err = o.ParseModulePath(ctx, path, resolver)
+	} else {
+		module, err = o.ParseFile(ctx, path, resolver)
+	}
+	if err != nil {
+		return nil, resolver, err
+	}
+	bytecode, err := o.compile(module, resolver, true)
+	return bytecode, resolver, err
+}
+
+func (o *Orchestra) compile(module *ast.ContextModule, resolver *ModuleResolver, debugging bool) (*compiler.Bytecode, error) {
 	// Orchestra owns analysis and passes the analyzer into the compiler.
 	analysis := analyzer.New(resolver)
 	found, _ := analysis.Analyze(module, true)
@@ -212,6 +237,9 @@ func (o *Orchestra) Compile(module *ast.ContextModule, resolver *ModuleResolver)
 		return nil, failing
 	}
 	comp := compiler.NewWithAnalyzer(resolver, analysis)
+	if debugging {
+		comp.EnableDebugging()
+	}
 	if err := comp.Compile(module); err != nil {
 		return nil, err
 	}
@@ -264,6 +292,19 @@ const generatedModuleSegment = "_generated"
 //
 // It is deliberately not the root module itself. Registering a synthesized single-source module under the root URI would shadow the real root module, so a package whose own declarations live at its root — the usual shape of a small one-module package — would see them vanish: anything importing that package by name, its own tests included, would resolve to this program instead and find it empty.
 func (o *Orchestra) RunSource(ctx context.Context, name string, body string) error {
+	bytecode, _, err := o.compileSource(ctx, name, body, false)
+	if err != nil {
+		return err
+	}
+	return o.runBytecode(bytecode)
+}
+
+// CompileSourceForDebugging compiles body as RunSource would, with a place for a debugger to pause before every statement.
+func (o *Orchestra) CompileSourceForDebugging(ctx context.Context, name string, body string) (*compiler.Bytecode, *ModuleResolver, error) {
+	return o.compileSource(ctx, name, body, true)
+}
+
+func (o *Orchestra) compileSource(ctx context.Context, name string, body string, debugging bool) (*compiler.Bytecode, *ModuleResolver, error) {
 	// A project with no Cavefile fixed no base, so there is no root module to step out of and nothing to name.
 	uri := o.projectBaseURI
 	source := body
@@ -274,20 +315,17 @@ func (o *Orchestra) RunSource(ctx context.Context, name string, body string) err
 
 	resolver, err := o.NewResolver()
 	if err != nil {
-		return err
+		return nil, nil, err
 	}
 	mod := staticmodule.NewModule(uri, []registry.Source{
 		staticmodule.NewSource(uri.Join(name), []byte(source)),
 	})
 	module, err := o.ParseModule(ctx, mod, resolver)
 	if err != nil {
-		return err
+		return nil, resolver, err
 	}
-	bytecode, err := o.Compile(module, resolver)
-	if err != nil {
-		return err
-	}
-	return o.runBytecode(bytecode)
+	bytecode, err := o.compile(module, resolver, debugging)
+	return bytecode, resolver, err
 }
 
 // RunFileWithArgs runs filePath like RunFile, but rewrites os.Args to [filePath, args...] first, so the script's own os.args() call sees this argv instead of the CLI's.
@@ -379,7 +417,9 @@ func (o *Orchestra) readSourceFile(filePath string) (registry.Source, error) {
 		return nil, closeErr
 	}
 	logicalURI := o.projectBaseURI.Join(filepath.ToSlash(filePath))
-	return staticmodule.NewSource(logicalURI, data), nil
+	source := staticmodule.NewSource(logicalURI, data)
+	source.Path = filepath.Join(o.projectFS.Root(), filePath)
+	return source, nil
 }
 
 // injectPreludeImport adds a synthetic `import prelude = <preludeURI>` into the module's DeclTable so that `prelude.X` references work automatically.

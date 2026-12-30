@@ -36,6 +36,8 @@ type ModuleResolver struct {
 	projectPkgs    map[int]bool
 	projectURIs    map[registry.LogicalURI]bool
 	projectModules map[*ast.ContextModule]bool
+	// sources holds every source parsed through this resolver by its URI, which is the file name its positions carry.
+	sources map[registry.LogicalURI]registry.Source
 }
 
 type ResolverOption func(*ModuleResolver)
@@ -74,6 +76,46 @@ var (
 	_ resolver.CavefileProvider    = (*ModuleResolver)(nil)
 	_ resolver.DeclaredPackageBase = (*ModuleResolver)(nil)
 )
+
+// RecordSources remembers the sources of a module that was parsed, so they can be found again by the file name their positions carry.
+func (r *ModuleResolver) RecordSources(mod registry.ResolvedModule) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	r.recordSourcesLocked(mod)
+}
+
+func (r *ModuleResolver) recordSourcesLocked(mod registry.ResolvedModule) {
+	sources, err := mod.Sources()
+	if err != nil {
+		return
+	}
+	if r.sources == nil {
+		r.sources = map[registry.LogicalURI]registry.Source{}
+	}
+	for _, src := range sources {
+		r.sources[src.URI()] = src
+	}
+}
+
+// Source returns the source a position's file name refers to, if it was parsed through this resolver.
+func (r *ModuleResolver) Source(file string) (registry.Source, bool) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	src, ok := r.sources[registry.LogicalURI(file)]
+	return src, ok
+}
+
+// Sources returns every source parsed through this resolver.
+func (r *ModuleResolver) Sources() []registry.Source {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	sources := make([]registry.Source, 0, len(r.sources))
+	for _, src := range r.sources {
+		sources = append(sources, src)
+	}
+	sort.Slice(sources, func(i, j int) bool { return sources[i].URI() < sources[j].URI() })
+	return sources
+}
 
 // MainPackageCavefile returns the manifest the project declared itself with, which is the one this resolver was built from.
 func (r *ModuleResolver) MainPackageCavefile() cavefile.Cavefile {
@@ -358,6 +400,7 @@ func (r *ModuleResolver) ResolveModule(ctx context.Context, uri registry.Logical
 		return nil, fmt.Errorf("module %q not found", uri)
 	}
 	ctxMod, err := parseResolvedModule(mod, prelude)
+	r.recordSourcesLocked(mod)
 	if ctxMod != nil && r.projectURIs[mod.URI()] {
 		if r.projectModules == nil {
 			r.projectModules = make(map[*ast.ContextModule]bool)
@@ -398,6 +441,7 @@ func (r *ModuleResolver) preludeLocked(ctx context.Context) (*ast.ContextModule,
 		return nil, err
 	}
 	ctxMod, err := parseResolvedModule(mod, nil)
+	r.recordSourcesLocked(mod)
 	// Cache even partial results
 	if ctxMod != nil {
 		r.prelude = ctxMod

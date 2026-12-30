@@ -139,6 +139,11 @@ module.exports = {
           icon: "server"
         },
         {
+          title: "Debugger",
+          path: "/tooling/debugger",
+          icon: "bug"
+        },
+        {
           title: "Code Formatter",
           path: "/tooling/code-formatter",
           icon: "align-left"
@@ -461,6 +466,11 @@ module.exports = {
       icon: "history",
       collapsible: true,
       children: [
+        {
+          title: "v0.2.2",
+          path: "/changelog/v0.2.2",
+          icon: "tag"
+        },
         {
           title: "v0.2.1",
           path: "/changelog/v0.2.1",

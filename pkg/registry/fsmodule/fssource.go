@@ -20,6 +20,11 @@ func (f *FSSource) URI() registry.LogicalURI {
 	return f.logicalURI
 }
 
+// Location implements registry.LocatedSource.
+func (f *FSSource) Location() string {
+	return filepath.Join(f.fs.Root(), f.name)
+}
+
 // Read implements registry.Source.
 func (f *FSSource) Read() ([]byte, error) {
 	file, err := f.fs.Open(f.name)

@@ -1,6 +1,7 @@
 package langsrv
 
 import (
+	"encoding/json"
 	"testing"
 
 	"github.com/google/go-cmp/cmp"
@@ -92,5 +93,37 @@ func TestStringArrayArgument(t *testing.T) {
 	}
 	if _, err := stringArrayArgument(commandTest, []any{[]any{1}}); err == nil {
 		t.Error("expected an error for a non-string element")
+	}
+}
+
+func TestCodeLensDebugTestsWhenTheClientOptsIn(t *testing.T) {
+	ls := newTestLangserver(t, map[string]string{
+		"Cavefile":            "mod proj\n\nimport cave\n\n@cave.Package()\ndata Proj {}\n",
+		"strs/_t/strs_t.zirr": "mod proj.strs._t\n\nimport tests\n\n@tests.Test()\nfn testA() {}\n",
+	})
+	ls.readDiagnosticSupport(json.RawMessage(`{"capabilities":{},"initializationOptions":{"debugLenses":true}}`))
+
+	launch := func(name string) []any {
+		return []any{map[string]any{"test": name, "cwd": ls.rootPath}}
+	}
+	got := codeLensesFor(t, ls, "file:///strs/_t/strs_t.zirr")
+	want := []lensSummary{
+		{0, 0, "▶ Run tests", commandTest, []any{[]any{"proj.strs._t"}}},
+		{0, 0, "⚙ Debug tests", commandDebugTest, launch("proj.strs._t")},
+		{5, 3, "▶ Run test", commandTest, []any{[]any{"proj.strs._t.testA"}}},
+		{5, 3, "⚙ Debug test", commandDebugTest, launch("proj.strs._t.testA")},
+	}
+	if diff := cmp.Diff(want, got); diff != "" {
+		t.Errorf("lenses (-want +got):\n%s", diff)
+	}
+
+	// The editor handles the command, which it would forward to the server instead if the server advertised it.
+	for _, name := range ls.executeCommandNames() {
+		if name == commandDebugTest {
+			t.Errorf("%s must not be advertised", commandDebugTest)
+		}
+	}
+	if _, err := ls.workspaceExecuteCommand(nil, &protocol.ExecuteCommandParams{Command: commandDebugTest}); err == nil {
+		t.Error("expected the server to refuse a debug command forwarded to it")
 	}
 }

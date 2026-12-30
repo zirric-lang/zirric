@@ -66,6 +66,8 @@ type program struct {
 	moduleGlobals map[registry.LogicalURI]int
 	// debug maps instructions back to source, consulted only when something has already failed.
 	debug *debuginfo.Table
+	// debugger is consulted at each op.Debug, and is nil unless a debugger is attached.
+	debugger Debugger
 
 	// schedMu guards creating the scheduler, which happens the first time a program reaches for co.
 	schedMu sync.Mutex

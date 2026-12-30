@@ -127,6 +127,7 @@ func (ls *zirricLangserver) testLenses(sf *ast.SourceFile, decls []ast.Decl, tex
 			Command:   commandTest,
 			Arguments: []any{[]any{name}},
 		}))
+		lenses = append(lenses, ls.debugLens(text, fn.Name.Token, "Debug test", name)...)
 	}
 	if len(lenses) == 0 {
 		return nil
@@ -137,7 +138,20 @@ func (ls *zirricLangserver) testLenses(sf *ast.SourceFile, decls []ast.Decl, tex
 		Command:   commandTest,
 		Arguments: []any{[]any{moduleName}},
 	})
-	return append([]protocol.CodeLens{moduleLens}, lenses...)
+	moduleLenses := append([]protocol.CodeLens{moduleLens}, ls.debugLens(text, sf.Module.Token, "Debug tests", moduleName)...)
+	return append(moduleLenses, lenses...)
+}
+
+// debugLens offers to debug the tests name selects, for a client that opted in to handling commandDebugTest.
+func (ls *zirricLangserver) debugLens(text string, tok token.Token, title string, name string) []protocol.CodeLens {
+	if !ls.clientCaps.debugLenses.Load() {
+		return nil
+	}
+	return []protocol.CodeLens{lensAt(text, tok, protocol.Command{
+		Title:     "⚙ " + title,
+		Command:   commandDebugTest,
+		Arguments: []any{map[string]any{"test": name, "cwd": ls.rootPath}},
+	})}
 }
 
 // hasTestAttribute recognizes `@tests.Test()` and an imported `@Test()`, matched by name.

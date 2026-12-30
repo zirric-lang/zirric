@@ -1,9 +1,9 @@
-package cmds
+package orchestra
 
 import "testing"
 
 func TestNamedTestProgram(t *testing.T) {
-	got, err := namedTestProgram([]string{"example.strings._t", "example.strings._t.testJoins"})
+	got, err := NamedTestProgram([]string{"example.strings._t", "example.strings._t.testJoins"})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -13,7 +13,7 @@ func TestNamedTestProgram(t *testing.T) {
 	}
 
 	for _, bad := range []string{"", "a..b", `a"b`, `a\(b)`, ".a", "a."} {
-		if _, err := namedTestProgram([]string{bad}); err == nil {
+		if _, err := NamedTestProgram([]string{bad}); err == nil {
 			t.Errorf("expected %q to be refused", bad)
 		}
 	}

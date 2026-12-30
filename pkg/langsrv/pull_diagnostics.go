@@ -27,6 +27,8 @@ type clientCapabilities struct {
 	workDoneProgress atomic.Bool
 	showDocument     atomic.Bool
 	codeLensRefresh  atomic.Bool
+	// debugLenses is the client's opt-in to lenses that debug tests, for a client that handles commandDebugTest itself.
+	debugLenses atomic.Bool
 }
 
 // readDiagnosticSupport reads the client capabilities glsp's 3.16 types drop or the server needs later. A client offering pull diagnostics gets them instead of pushed ones; serving both would show every diagnostic twice.
@@ -51,6 +53,9 @@ func (ls *zirricLangserver) readDiagnosticSupport(raw json.RawMessage) {
 				} `json:"showDocument"`
 			} `json:"window"`
 		} `json:"capabilities"`
+		InitializationOptions struct {
+			DebugLenses bool `json:"debugLenses"`
+		} `json:"initializationOptions"`
 	}
 	if err := json.Unmarshal(raw, &params); err != nil {
 		return
@@ -58,6 +63,7 @@ func (ls *zirricLangserver) readDiagnosticSupport(raw json.RawMessage) {
 	ls.clientCaps.workDoneProgress.Store(params.Capabilities.Window.WorkDoneProgress)
 	ls.clientCaps.showDocument.Store(params.Capabilities.Window.ShowDocument.Support)
 	ls.clientCaps.codeLensRefresh.Store(params.Capabilities.Workspace.CodeLens.RefreshSupport)
+	ls.clientCaps.debugLenses.Store(params.InitializationOptions.DebugLenses)
 	pull := len(params.Capabilities.TextDocument.Diagnostic) > 0 && string(params.Capabilities.TextDocument.Diagnostic) != "null"
 	ls.pullDiagnostics.Store(pull)
 	ls.diagnosticRefresh.Store(pull && params.Capabilities.Workspace.Diagnostics.RefreshSupport)

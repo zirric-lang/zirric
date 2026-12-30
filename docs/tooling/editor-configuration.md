@@ -1,6 +1,6 @@
 ---
 title: Editor Configuration
-description: Set up Zirric in Helix, Neovim, or any other LSP-capable editor.
+description: Set up Zirric in hang, Helix, Neovim, or any other LSP-capable editor.
 ---
 
 # Editor Configuration
@@ -12,6 +12,10 @@ A complete Zirric setup has three parts:
 3. The [Language Server](/tooling/language-server) — `zirric lsp stdio` — for diagnostics, navigation, completion, and format-on-save.
 
 The language server ships inside the `zirric` binary, so [installing Zirric](/guides/installation) is all that is needed for the third part. Zirric files are `*.zirr`, plus the `Cavefile` at the root of every package.
+
+## hang
+
+[hang](https://hang-editor.github.io/hang) needs no setup. It highlights Zirric itself, and once `zirric` is on your `PATH` it starts the language server for `*.zirr` files and `Cavefile`s, with `Cavefile` as the root marker, and formats them on save. It also debugs them with the [Debugger](/tooling/debugger#hang), and shows its "⚙ Debug test" lenses. See hang's [Language servers](https://hang-editor.github.io/hang/language-servers) page.
 
 ## Helix
 

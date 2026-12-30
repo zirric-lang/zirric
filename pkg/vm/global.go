@@ -76,6 +76,14 @@ func (s *Global) GetWith(owner TaskId, yield func()) (runtime.RuntimeValue, erro
 	}
 }
 
+// Peek returns the value only once it is initialized, and never initializes it.
+func (s *Global) Peek() (runtime.RuntimeValue, bool) {
+	if atomic.LoadUint32(&s.state) != globalSlotStateInitialized {
+		return nil, false
+	}
+	return s.value, true
+}
+
 func (s *Global) Set(owner TaskId, v runtime.RuntimeValue) error {
 	var spin int
 

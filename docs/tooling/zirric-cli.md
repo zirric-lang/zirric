@@ -24,6 +24,7 @@ description: The zirric command — running code, managing a project, and drivin
 | `zirric <name>`        | The same, when nothing built in claims the name |
 | `zirric fmt`           | Write the canonical source layout               |
 | `zirric lsp`           | Run the language server                         |
+| `zirric dap`           | Run the debug adapter                           |
 | `zirric version`       | Print the version this binary was built as      |
 
 `cave` answers to `cv`, and its subcommands to their first letter, so `zirric cv i` installs and `zirric cv n` starts a package.

@@ -86,6 +86,8 @@ Because each task gets its own command, a client's palette lists them by name in
 
 Above each `@tests.Test()` function the server offers "▶ Run test", and above the `mod` line of a file holding tests "▶ Run tests" for the whole module; both run [`zirric test`](/tooling/zirric-cli#tasks) with the names they select. A project that declares its own `test` task gets no test lenses, since that task decides for itself what its arguments mean. In the `Cavefile`, each task carries "▶ Run task". Tests and tasks run in the background, in a separate `zirric` process, so the editor stays responsive. Their output arrives as log messages, and a task reports its latest output line as progress, then whether it completed. A task that fails offers its full output, as a failed test run does. A command already running is not started a second time.
 
+A client that can start a debugger, as [hang](https://hang-editor.github.io/hang) does, asks for "⚙ Debug test" and "⚙ Debug tests" beside them with the initialization option `{ "debugLenses": true }`. Their command, `zirric.debugTest`, is the client's to handle and is not advertised, since the server cannot start a debug session; see [Debugger](/tooling/debugger#debugging-a-test-from-its-code-lens).
+
 ## Test results
 
 `zirric.test` starts the run and answers right away, so the editor stays responsive while the tests run. What the run finds reaches the editor through plain LSP, without any editor-specific support:

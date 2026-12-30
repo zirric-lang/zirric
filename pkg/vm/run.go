@@ -15,6 +15,9 @@ func (vm *VM) Run() error {
 	vm.taskId = taskId
 	err := vm.runTask(taskId)
 	if err != nil {
+		if vm.debugger != nil {
+			vm.debugger.Failed(vm, err)
+		}
 		// A program that stopped early may leave routines parked; one that returned normally already waited for its own.
 		if sched := vm.scheduler(); sched != nil {
 			sched.Shutdown(err)
@@ -684,6 +687,13 @@ func (vm *VM) runLoop(taskId TaskId, stopIdx int, resumeDepth int, endIp int) er
 				}
 			}
 
+		case op.Debug:
+			if vm.debugger != nil {
+				if err := vm.debugger.Break(vm); err != nil {
+					return err
+				}
+			}
+
 		case op.MakeClosure:
 			constIdx := int(op.ReadUint16(ins[fr.ip:]))
 			fr.ip += 2
@@ -976,6 +986,11 @@ func (vm *VM) isEqual() runtime.Bool {
 	rhs := vm.pop()
 	lhs := vm.pop()
 	return runtime.Bool(valuesEqual(lhs, rhs))
+}
+
+// ValuesEqual is what `==` answers for two values, for tools that compare values the way a program does.
+func ValuesEqual(lhs, rhs runtime.RuntimeValue) bool {
+	return valuesEqual(lhs, rhs)
 }
 
 // valuesEqual compares two runtime values for deep equality, recursing into Array/Dict elements.
