@@ -297,3 +297,38 @@ func TestDefinitionModNameQualified(t *testing.T) {
 		t.Errorf("definition URI = %q, want file:///mymod/main.zirr", loc.URI)
 	}
 }
+
+// TestDefinitionIntoImportedModuleAfterReferences is a regression test: once find-references had parsed every workspace module, the resolver served those parses, whose source URIs srcToPathForModule could not map, so definitions into an imported workspace module found nothing.
+func TestDefinitionIntoImportedModuleAfterReferences(t *testing.T) {
+	ls := newTestLangserver(t, map[string]string{
+		"util/util.zirr": "mod util\n\nfn helper() {}\n",
+		"main.zirr":      "mod main\n\nimport util\n\nfn leaf() {}\n\nfn middle() {\n\tutil.helper()\n\tleaf()\n}\n",
+	})
+	definition := func() *protocol.Location {
+		result, err := ls.textDocumentDefinition(nil, &protocol.DefinitionParams{
+			TextDocumentPositionParams: protocol.TextDocumentPositionParams{
+				TextDocument: protocol.TextDocumentIdentifier{URI: "file:///main.zirr"},
+				Position:     protocol.Position{Line: 7, Character: 8},
+			},
+		})
+		if err != nil {
+			t.Fatal(err)
+		}
+		loc, _ := result.(*protocol.Location)
+		return loc
+	}
+	if loc := definition(); loc == nil || loc.URI != "file:///util/util.zirr" {
+		t.Fatalf("before references: got %+v", loc)
+	}
+	if _, err := ls.textDocumentReferences(nil, &protocol.ReferenceParams{
+		TextDocumentPositionParams: protocol.TextDocumentPositionParams{
+			TextDocument: protocol.TextDocumentIdentifier{URI: "file:///main.zirr"},
+			Position:     protocol.Position{Line: 4, Character: 4},
+		},
+	}); err != nil {
+		t.Fatal(err)
+	}
+	if loc := definition(); loc == nil || loc.URI != "file:///util/util.zirr" {
+		t.Errorf("after references: got %+v", loc)
+	}
+}

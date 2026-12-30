@@ -1,11 +1,14 @@
 package langsrv
 
 import (
+	"fmt"
 	"io"
+	"os"
 	"testing"
 
 	"github.com/go-git/go-billy/v5"
 	"github.com/go-git/go-billy/v5/memfs"
+	billyutil "github.com/go-git/go-billy/v5/util"
 )
 
 func TestOverlayFSReadsOverlayAndDisk(t *testing.T) {
@@ -73,6 +76,54 @@ func TestOverlayFSStatUsesOverlay(t *testing.T) {
 	}
 	if info.Size() != 3 {
 		t.Fatalf("expected size 3, got %d", info.Size())
+	}
+}
+
+// A walk lists an unsaved buffer through ReadDir and then Lstats it; module discovery crashed on the nil info that came back.
+func TestOverlayFSWalkSeesUnsavedBuffer(t *testing.T) {
+	base := memfs.New()
+	writeFile(t, base, "root/disk.zirr", "disk")
+	docs := newDocumentStore()
+	docs.Open("root/unsaved.zirr", 1, "mem")
+	fs := newOverlayFS(base, docs)
+
+	var walked []string
+	err := billyutil.Walk(fs, "root", func(path string, info os.FileInfo, err error) error {
+		if err != nil {
+			return err
+		}
+		walked = append(walked, path)
+		return nil
+	})
+	if err != nil {
+		t.Fatalf("walk: %v", err)
+	}
+	if want := "[root root/disk.zirr root/unsaved.zirr]"; fmt.Sprint(walked) != want {
+		t.Fatalf("walked %v, want %s", walked, want)
+	}
+}
+
+// Module discovery chroots into each module's folder; a chrooted overlay must still serve the open buffers under it.
+func TestOverlayFSChrootSeesOpenBuffers(t *testing.T) {
+	base := memfs.New()
+	writeFile(t, base, "root/disk.zirr", "disk")
+	docs := newDocumentStore()
+	docs.Open("root/disk.zirr", 1, "edited")
+	fs := newOverlayFS(base, docs)
+
+	sub, err := fs.(billy.Chroot).Chroot("root")
+	if err != nil {
+		t.Fatal(err)
+	}
+	file, err := sub.Open("disk.zirr")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := readAll(t, file); got != "edited" {
+		t.Fatalf("chrooted overlay read %q, want the open buffer", got)
+	}
+	if info, err := sub.Stat("disk.zirr"); err != nil || info.Size() != int64(len("edited")) {
+		t.Fatalf("chrooted Stat: %v, %v", info, err)
 	}
 }
 

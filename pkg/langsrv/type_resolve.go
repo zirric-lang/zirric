@@ -358,7 +358,7 @@ func fieldCompletions(
 		if detail != "" {
 			item.Detail = &detail
 		}
-		items = append(items, item)
+		items = append(items, withDocs(item, field))
 	}
 	return items
 }

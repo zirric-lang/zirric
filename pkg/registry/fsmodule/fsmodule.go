@@ -4,6 +4,7 @@ import (
 	"cmp"
 	"fmt"
 	"io/fs"
+	"os"
 	"path/filepath"
 	"regexp"
 	"slices"
@@ -93,6 +94,13 @@ func recursiveGlob(fsys billy.Filesystem, maxDepth int) ([]string, error) {
 	)
 
 	err := billyutil.Walk(fsys, ".", func(path string, info fs.FileInfo, err error) error {
+		if err != nil {
+			// An entry removed between listing its directory and reading it is simply gone.
+			if os.IsNotExist(err) {
+				return nil
+			}
+			return err
+		}
 		if path == "" || path == "." {
 			return nil
 		}

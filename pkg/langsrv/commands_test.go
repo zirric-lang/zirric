@@ -5,7 +5,9 @@ import (
 	"os/exec"
 	"path/filepath"
 	"strings"
+	"sync"
 	"testing"
+	"time"
 
 	"code.knabel.dev/zirric-lang/zirric/pkg/cavefile"
 	"github.com/go-git/go-billy/v5/memfs"
@@ -145,17 +147,18 @@ data GreetTask {
 	}
 	ls.setRoot(root)
 
-	ctx := &glsp.Context{Notify: func(string, any) {}}
+	msgRec := &messageRecorder{}
+	ctx := &glsp.Context{Notify: msgRec.Notify}
 	result, err := ls.workspaceExecuteCommand(ctx, &protocol.ExecuteCommandParams{Command: "zirric.task.greet"})
 	if err != nil {
 		t.Fatalf("workspaceExecuteCommand: %v", err)
 	}
-	res, ok := result.(map[string]any)
-	if !ok {
-		t.Fatalf("expected map result, got %T", result)
+	if result != nil {
+		t.Fatalf("a task answers before it finishes, got %v", result)
 	}
-	if res["exitCode"] != 0 {
-		t.Fatalf("expected exit code 0, got %v", res["exitCode"])
+	waitForCommand(t, &ls, "zirric.task.greet")
+	if len(msgRec.messages) != 1 || !strings.Contains(msgRec.messages[0].Message, "completed") {
+		t.Fatalf("expected the task to report completion, got %+v", msgRec.messages)
 	}
 
 	if _, err := ls.workspaceExecuteCommand(ctx, &protocol.ExecuteCommandParams{Command: "zirric.task."}); err == nil {
@@ -187,9 +190,10 @@ func TestInstallDependenciesCommand(t *testing.T) {
 		msgRec.Notify(method, params)
 	}}
 
-	if _, err := ls.installDependenciesCommand(ctx); err != nil {
+	if _, err := ls.installDependenciesCommand(ctx, nil); err != nil {
 		t.Fatalf("installDependenciesCommand: %v", err)
 	}
+	waitForCommand(t, &ls, commandInstall)
 
 	// refreshDiagnostics runs asynchronously; use the deterministic variant to assert the result.
 	if err := ls.refreshDiagnosticsSync(ctx); err != nil {
@@ -273,17 +277,10 @@ io.Writer(os.stdout()).write(os.stdout(), bytes.fromString("hello from task\n"))
 		}
 	}}
 
-	result, err := ls.runTaskCommand(ctx, "greet", nil)
-	if err != nil {
+	if _, err := ls.runTaskCommand(ctx, "greet", nil, nil); err != nil {
 		t.Fatalf("runTaskCommand: %v", err)
 	}
-	res, ok := result.(map[string]any)
-	if !ok {
-		t.Fatalf("expected map result, got %T", result)
-	}
-	if res["exitCode"] != 0 {
-		t.Fatalf("expected exit code 0, got %v (log: %v)", res["exitCode"], messages)
-	}
+	waitForCommand(t, &ls, "zirric.task.greet")
 
 	found := false
 	for _, m := range messages {
@@ -300,5 +297,70 @@ io.Writer(os.stdout()).write(os.stdout(), bytes.fromString("hello from task\n"))
 	}
 	if !strings.Contains(msgRec.messages[0].Message, "greet") {
 		t.Errorf("expected the shown message to mention the task name, got %q", msgRec.messages[0].Message)
+	}
+}
+
+// A task runs off the request, so the server keeps answering while it runs.
+func TestTaskRunsInTheBackground(t *testing.T) {
+	if testing.Short() {
+		t.Skip("builds the zirric binary; skipped in -short mode")
+	}
+	binary := buildTestZirricBinary(t)
+	prev := zirricExecutablePath
+	zirricExecutablePath = func() (string, error) { return binary, nil }
+	defer func() { zirricExecutablePath = prev }()
+
+	root := t.TempDir()
+	cave := "mod sleeper\n\nimport tasks\n\n@tasks.Name(\"nap\")\n@tasks.Exec(\"nap.zirr\")\ndata NapTask {}\n"
+	nap := "mod sleeper\n\nimport co\nimport os\nimport time\n\nco.sleep(os.timer(), time.milliseconds(1500))\n"
+	for name, text := range map[string]string{"Cavefile": cave, "nap.zirr": nap} {
+		if err := os.WriteFile(filepath.Join(root, name), []byte(text), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	ls := &zirricLangserver{docs: newDocumentStore(), diagURIs: make(map[protocol.DocumentUri]struct{}), openDocs: make(map[string]protocol.DocumentUri)}
+	ls.setRoot(root)
+
+	var mu sync.Mutex
+	var shown []string
+	ctx := &glsp.Context{Notify: func(method string, params any) {
+		if p, ok := params.(*protocol.ShowMessageParams); ok && method == protocol.ServerWindowShowMessage {
+			mu.Lock()
+			shown = append(shown, p.Message)
+			mu.Unlock()
+		}
+	}}
+
+	start := time.Now()
+	if _, err := ls.workspaceExecuteCommand(ctx, &protocol.ExecuteCommandParams{Command: "zirric.task.nap"}); err != nil {
+		t.Fatal(err)
+	}
+	if elapsed := time.Since(start); elapsed > time.Second {
+		t.Fatalf("the request waited %v for the task", elapsed)
+	}
+	if !ls.isRunning("zirric.task.nap") {
+		t.Fatal("the task should still be running")
+	}
+	if _, err := ls.workspaceExecuteCommand(ctx, &protocol.ExecuteCommandParams{Command: commandTasks}); err != nil {
+		t.Fatalf("another command while the task runs: %v", err)
+	}
+	if _, err := ls.workspaceExecuteCommand(ctx, &protocol.ExecuteCommandParams{Command: "zirric.task.nap"}); err != nil {
+		t.Fatal(err)
+	}
+	waitForCommand(t, ls, "zirric.task.nap")
+
+	mu.Lock()
+	defer mu.Unlock()
+	var refused, completed int
+	for _, m := range shown {
+		if strings.Contains(m, "already running") {
+			refused++
+		}
+		if strings.Contains(m, "completed") {
+			completed++
+		}
+	}
+	if refused != 1 || completed != 1 {
+		t.Errorf("expected one refusal and one completion, got %v", shown)
 	}
 }

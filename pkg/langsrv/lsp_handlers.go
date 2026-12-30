@@ -35,8 +35,8 @@ func (ls *zirricLangserver) initialize(ctx *glsp.Context, params *protocol.Initi
 	opens := protocol.True
 	save := protocol.SaveOptions{IncludeText: &protocol.True}
 
-	return protocol.InitializeResult{
-		Capabilities: protocol.ServerCapabilities{
+	return initializeResult{
+		Capabilities: serverCapabilities{ServerCapabilities: protocol.ServerCapabilities{
 			TextDocumentSync: protocol.TextDocumentSyncOptions{
 				OpenClose: &opens,
 				Change:    &syncKind,
@@ -45,12 +45,35 @@ func (ls *zirricLangserver) initialize(ctx *glsp.Context, params *protocol.Initi
 			CompletionProvider: &protocol.CompletionOptions{
 				TriggerCharacters: []string{"@", "."},
 			},
-			HoverProvider:              true,
-			DefinitionProvider:         &protocol.DefinitionOptions{},
-			DocumentSymbolProvider:     &protocol.DocumentSymbolOptions{},
-			DocumentFormattingProvider: &protocol.DocumentFormattingOptions{},
-			WorkspaceSymbolProvider:    &protocol.WorkspaceSymbolOptions{},
-			ReferencesProvider:         &protocol.ReferenceOptions{},
+			HoverProvider:          true,
+			DefinitionProvider:     &protocol.DefinitionOptions{},
+			TypeDefinitionProvider: &protocol.TypeDefinitionOptions{},
+			ImplementationProvider: &protocol.ImplementationOptions{},
+			SelectionRangeProvider: &protocol.SelectionRangeOptions{},
+			DocumentLinkProvider:   &protocol.DocumentLinkOptions{},
+			CallHierarchyProvider:  &protocol.CallHierarchyOptions{},
+			SemanticTokensProvider: &protocol.SemanticTokensOptions{
+				Legend: semanticTokensLegend(),
+				Full:   true,
+				Range:  true,
+			},
+			DocumentSymbolProvider:          &protocol.DocumentSymbolOptions{},
+			DocumentFormattingProvider:      &protocol.DocumentFormattingOptions{},
+			DocumentRangeFormattingProvider: &protocol.DocumentRangeFormattingOptions{},
+			DocumentOnTypeFormattingProvider: &protocol.DocumentOnTypeFormattingOptions{
+				FirstTriggerCharacter: onTypeTriggers[0],
+				MoreTriggerCharacter:  onTypeTriggers[1:],
+			},
+			WorkspaceSymbolProvider: &protocol.WorkspaceSymbolOptions{},
+			Workspace: &protocol.ServerCapabilitiesWorkspace{
+				FileOperations: &protocol.ServerCapabilitiesWorkspaceFileOperations{WillRename: fileRenameOptions()},
+			},
+			ReferencesProvider:        &protocol.ReferenceOptions{},
+			DocumentHighlightProvider: &protocol.DocumentHighlightOptions{},
+			CodeLensProvider:          &protocol.CodeLensOptions{},
+			CodeActionProvider: &protocol.CodeActionOptions{
+				CodeActionKinds: []protocol.CodeActionKind{protocol.CodeActionKindQuickFix},
+			},
 			RenameProvider: &protocol.RenameOptions{
 				PrepareProvider: &protocol.True,
 			},
@@ -60,6 +83,9 @@ func (ls *zirricLangserver) initialize(ctx *glsp.Context, params *protocol.Initi
 			ExecuteCommandProvider: &protocol.ExecuteCommandOptions{
 				Commands: ls.executeCommandNames(),
 			},
+		},
+			InlayHintProvider:     true,
+			TypeHierarchyProvider: true, DiagnosticProvider: ls.diagnosticProviderOptions(),
 		},
 		ServerInfo: &protocol.InitializeResultServerInfo{Name: lsName},
 	}, nil
@@ -90,7 +116,7 @@ func (ls *zirricLangserver) didOpen(ctx *glsp.Context, params *protocol.DidOpenT
 	ls.openDocs[path] = params.TextDocument.URI
 	ls.mu.Unlock()
 
-	return ls.refreshDiagnostics(ctx)
+	return ls.refreshAfterEdit(ctx, path, scopeProjectFiles)
 }
 
 func (ls *zirricLangserver) didChange(ctx *glsp.Context, params *protocol.DidChangeTextDocumentParams) error {
@@ -107,7 +133,7 @@ func (ls *zirricLangserver) didChange(ctx *glsp.Context, params *protocol.DidCha
 	if err := ls.docs.ApplyChanges(path, int32(params.TextDocument.Version), changes); err != nil {
 		return err
 	}
-	return ls.refreshDiagnostics(ctx)
+	return ls.refreshAfterEdit(ctx, path, scopeProjectContents)
 }
 
 func (ls *zirricLangserver) didSave(ctx *glsp.Context, params *protocol.DidSaveTextDocumentParams) error {
@@ -132,7 +158,7 @@ func (ls *zirricLangserver) didClose(ctx *glsp.Context, params *protocol.DidClos
 	delete(ls.openDocs, path)
 	ls.mu.Unlock()
 
-	return ls.refreshDiagnostics(ctx)
+	return ls.refreshAfterEdit(ctx, path, scopeProjectFiles)
 }
 
 func (ls *zirricLangserver) setRoot(rootPath string) {
@@ -146,6 +172,9 @@ func (ls *zirricLangserver) setFilesystem(base billy.Filesystem, rootPath string
 	ls.rootPath = rootPath
 	ls.fs = newOverlayFS(base, ls.docs)
 	ls.moduleCache = make(map[string]*moduleCacheEntry)
+	ls.analyses = nil
+	ls.analyzer = nil
+	ls.srcToPaths = nil
 
 	// Reuse the CLI's on-disk registry cache so the LSP sees already-installed dependencies; fall back to an empty FS rather than failing initialization.
 	registryFS, err := orchestra.DefaultRegistryFS()

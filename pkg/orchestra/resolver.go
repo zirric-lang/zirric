@@ -32,6 +32,10 @@ type ModuleResolver struct {
 	// discovered holds every module of every installed package, found once. See resolvedModulesLocked.
 	discovered    []registry.ResolvedModule
 	discoveredErr error
+	// projectPkgs marks the indices into installed holding the project's own packages; projectURIs and projectModules mark what was found and parsed from them, so an edit to the project can drop just those.
+	projectPkgs    map[int]bool
+	projectURIs    map[registry.LogicalURI]bool
+	projectModules map[*ast.ContextModule]bool
 }
 
 type ResolverOption func(*ModuleResolver)
@@ -145,7 +149,39 @@ func (r *ModuleResolver) InvalidateModules() {
 	// Dropped with the parsed modules, since a file added or removed since the last pass changes which modules exist at all.
 	r.discovered = nil
 	r.discoveredErr = nil
+	r.projectModules = nil
 	// Keep: r.installed, r.prelude, r.ready, r.pm, r.cave
+}
+
+// InvalidateProjectModules drops only the modules parsed from the project's own packages, keeping dependencies and the standard library, which an edit to the project cannot change. With rediscover, it also finds the project's modules again, for an edit that may have added or removed a file.
+func (r *ModuleResolver) InvalidateProjectModules(rediscover bool) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	for uri, mod := range r.modules {
+		if r.projectModules[mod] {
+			delete(r.modules, uri)
+		}
+	}
+	r.projectModules = nil
+	if rediscover {
+		r.discovered = nil
+		r.discoveredErr = nil
+	}
+}
+
+// Holds reports whether module is one the resolver still serves from its cache.
+func (r *ModuleResolver) Holds(module *ast.ContextModule) bool {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	if module == r.prelude {
+		return true
+	}
+	for _, mod := range r.modules {
+		if mod == module {
+			return true
+		}
+	}
+	return false
 }
 
 // resolvedModulesLocked returns every module of every installed package, finding them once.
@@ -156,13 +192,19 @@ func (r *ModuleResolver) resolvedModulesLocked() ([]registry.ResolvedModule, err
 	}
 	found := make([]registry.ResolvedModule, 0)
 	var firstErr error
-	for _, pkg := range r.installed {
+	r.projectURIs = make(map[registry.LogicalURI]bool)
+	for i, pkg := range r.installed {
 		mods, err := pkg.ResolveModules()
 		if err != nil {
 			if firstErr == nil {
 				firstErr = err
 			}
 			continue
+		}
+		if r.projectPkgs[i] {
+			for _, mod := range mods {
+				r.projectURIs[mod.URI()] = true
+			}
 		}
 		found = append(found, mods...)
 	}
@@ -185,6 +227,12 @@ func (r *ModuleResolver) ensureDependencies(ctx context.Context) ([]registry.Res
 	projectPkgs, err := projectTask.Run(ctx)
 	if err != nil {
 		return nil, err
+	}
+	if r.projectPkgs == nil {
+		r.projectPkgs = make(map[int]bool)
+	}
+	for i := range projectPkgs {
+		r.projectPkgs[len(r.installed)+i] = true
 	}
 	r.installed = append(r.installed, projectPkgs...)
 	r.discovered, r.discoveredErr = nil, nil
@@ -310,6 +358,12 @@ func (r *ModuleResolver) ResolveModule(ctx context.Context, uri registry.Logical
 		return nil, fmt.Errorf("module %q not found", uri)
 	}
 	ctxMod, err := parseResolvedModule(mod, prelude)
+	if ctxMod != nil && r.projectURIs[mod.URI()] {
+		if r.projectModules == nil {
+			r.projectModules = make(map[*ast.ContextModule]bool)
+		}
+		r.projectModules[ctxMod] = true
+	}
 	// Cache even partial results, under both the requested and canonical URI.
 	if ctxMod != nil {
 		r.modules[uri] = ctxMod

@@ -214,6 +214,12 @@ TAP version 14
 ok 1 myapp.thing._t.testAdd
 ```
 
+Names narrow the built-in run: a test's full name runs that test, a module's name runs all of its tests.
+
+```
+$ zirric test myapp.thing._t.testAdd
+```
+
 ## Choosing the Cavefile
 
 ```bash

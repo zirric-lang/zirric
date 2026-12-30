@@ -109,6 +109,23 @@ func (ls *zirricLangserver) loadImportedModule(imp *ast.DeclImport) (*ast.Contex
 
 // srcToPathForModule maps each source URI to a real path: project-local files strip the "<projectBaseURI>/" prefix fsmodule encodes; everything else (embedded stdlib, local/git deps) is materialized to a cached temp file, distinguished later via filepath.IsAbs.
 func (ls *zirricLangserver) srcToPathForModule(uri registry.LogicalURI, mod *ast.ContextModule) map[string]string {
+	ls.moduleCacheMu.Lock()
+	cached, ok := ls.srcToPaths[mod]
+	ls.moduleCacheMu.Unlock()
+	if ok {
+		return cached
+	}
+	srcToPath := ls.computeSrcToPathForModule(uri, mod)
+	ls.moduleCacheMu.Lock()
+	if ls.srcToPaths == nil {
+		ls.srcToPaths = make(map[*ast.ContextModule]map[string]string)
+	}
+	ls.srcToPaths[mod] = srcToPath
+	ls.moduleCacheMu.Unlock()
+	return srcToPath
+}
+
+func (ls *zirricLangserver) computeSrcToPathForModule(uri registry.LogicalURI, mod *ast.ContextModule) map[string]string {
 	srcToPath := make(map[string]string)
 	if ls.orch == nil {
 		return srcToPath
@@ -117,12 +134,26 @@ func (ls *zirricLangserver) srcToPathForModule(uri registry.LogicalURI, mod *ast
 	prefix := string(registry.LogicalURI(ls.orch.Cavefile().Name).Join(""))
 
 	var external map[string]registry.Source // populated lazily, only if needed
+	var workspace map[string]string         // likewise
 	for _, sf := range mod.Files {
 		if sf == nil {
 			continue
 		}
 		if rel, ok := strings.CutPrefix(sf.Path, prefix); ok {
 			srcToPath[sf.Path] = filepath.FromSlash(rel)
+			continue
+		}
+		// Once parseModuleFiles has read a workspace module, the resolver serves that parse, whose files carry parseModuleFiles' own source URIs instead of the prefixed ones.
+		if workspace == nil {
+			workspace = map[string]string{}
+			if dir := ls.workspaceDirOf(uri); dir != "" {
+				if _, _, paths, err := ls.parseModuleFiles(dir); err == nil {
+					workspace = paths
+				}
+			}
+		}
+		if path, ok := workspace[sf.Path]; ok {
+			srcToPath[sf.Path] = path
 			continue
 		}
 		if external == nil {

@@ -26,11 +26,28 @@ const (
 	analyzerDiagnosticSource = "zirric-analyzer"
 )
 
+// refreshDiagnostics re-parses everything, dependencies included.
 func (ls *zirricLangserver) refreshDiagnostics(ctx *glsp.Context) error {
+	return ls.refreshDiagnosticsScoped(ctx, scopeEverything)
+}
+
+// refreshAfterEdit keeps dependencies parsed unless path is the Cavefile, which can change what they are.
+func (ls *zirricLangserver) refreshAfterEdit(ctx *glsp.Context, path string, scope cacheScope) error {
+	if ls.isCavefilePath(path) {
+		scope = scopeEverything
+	}
+	return ls.refreshDiagnosticsScoped(ctx, scope)
+}
+
+func (ls *zirricLangserver) refreshDiagnosticsScoped(ctx *glsp.Context, scope cacheScope) error {
 	if ctx == nil || ls.fs == nil {
 		return nil
 	}
-	diagCtx, openDocs, prevDiagURIs, current := ls.beginDiagnosticsPass()
+	diagCtx, openDocs, prevDiagURIs, current := ls.beginDiagnosticsPass(scope)
+	if ls.pullDiagnostics.Load() {
+		ls.requestDiagnosticRefresh(ctx)
+		return nil
+	}
 
 	// Run the slow parse/analyze work in the background so that other LSP requests (hover, completion, …) are not blocked while diagnostics compute.
 	go ls.runDiagnosticsPass(diagCtx, ctx, openDocs, prevDiagURIs, current)
@@ -43,13 +60,13 @@ func (ls *zirricLangserver) refreshDiagnosticsSync(ctx *glsp.Context) error {
 	if ctx == nil || ls.fs == nil {
 		return nil
 	}
-	diagCtx, openDocs, prevDiagURIs, current := ls.beginDiagnosticsPass()
+	diagCtx, openDocs, prevDiagURIs, current := ls.beginDiagnosticsPass(scopeEverything)
 	ls.runDiagnosticsPass(diagCtx, ctx, openDocs, prevDiagURIs, current)
 	return nil
 }
 
 // beginDiagnosticsPass cancels any in-progress pass, snapshots the state a new one needs, and invalidates cached parse results — shared setup for both refreshDiagnostics and refreshDiagnosticsSync, so a sync call started while an async pass is still running properly supersedes it instead of running concurrently against the same shared, mutable AST (see runDiagnosticsPass's diagRunMu for the other half of that guarantee).
-func (ls *zirricLangserver) beginDiagnosticsPass() (diagCtx context.Context, openDocs map[string]protocol.DocumentUri, prevDiagURIs map[protocol.DocumentUri]struct{}, current map[protocol.DocumentUri]struct{}) {
+func (ls *zirricLangserver) beginDiagnosticsPass(scope cacheScope) (diagCtx context.Context, openDocs map[string]protocol.DocumentUri, prevDiagURIs map[protocol.DocumentUri]struct{}, current map[protocol.DocumentUri]struct{}) {
 	ls.mu.Lock()
 	if ls.diagCancel != nil {
 		ls.diagCancel()
@@ -65,6 +82,12 @@ func (ls *zirricLangserver) beginDiagnosticsPass() (diagCtx context.Context, ope
 	for k, v := range ls.openDocs {
 		openDocs[k] = v
 	}
+	// A pushed failing test shows without opening its file; it is cleared like any other once it passes.
+	for path, uri := range ls.failingTestFiles() {
+		if _, open := openDocs[path]; !open {
+			openDocs[path] = uri
+		}
+	}
 	for _, uri := range openDocs {
 		current[uri] = struct{}{}
 	}
@@ -72,13 +95,7 @@ func (ls *zirricLangserver) beginDiagnosticsPass() (diagCtx context.Context, ope
 	ls.mu.Unlock()
 
 	// Invalidate the module cache so the fresh pass sees up-to-date content.
-	ls.moduleCacheMu.Lock()
-	ls.moduleCache = make(map[string]*moduleCacheEntry)
-	ls.moduleCacheMu.Unlock()
-
-	if ls.resolver != nil {
-		ls.resolver.InvalidateModules()
-	}
+	ls.resetModuleCache(scope)
 
 	return diagCtx, openDocs, prevDiagURIs, current
 }
@@ -93,6 +110,9 @@ func (ls *zirricLangserver) runDiagnosticsPass(
 	// Serializes against any other in-flight pass (refreshDiagnostics's background goroutine vs. refreshDiagnosticsSync's inline call, or two overlapping refreshDiagnostics calls): only one Analyze() over the shared, mutable AST may run at a time. beginDiagnosticsPass already cancelled whichever pass was running before this one, so a pass currently holding this lock will notice diagCtx.Err() on its next file and release it promptly.
 	ls.diagRunMu.Lock()
 	defer ls.diagRunMu.Unlock()
+	if ls.pullDiagnostics.Load() {
+		return
+	}
 
 	for path, uri := range openDocs {
 		if diagCtx.Err() != nil {
@@ -153,14 +173,17 @@ func (ls *zirricLangserver) parseDiagnosticsForFileInner(path string) ([]protoco
 	}
 
 	if !moduleHasParseErrors(parseErrsByFile) {
-		an := analyzer.New(ls.resolver)
-		analysisErrs, _ := an.Analyze(module, false)
+		analysisErrs := ls.analyzeModule(module)
 
 		for _, analysisErr := range analysisErrs {
 			if analysisErr.Token.Source != nil && analysisErr.Token.Source.File == sourceURI {
 				diagnostics = append(diagnostics, diagnosticForAnalysisError(analysisErr, text))
 			}
 		}
+	}
+
+	if !moduleHasParseErrors(parseErrsByFile) {
+		diagnostics = append(diagnostics, ls.testDiagnostics(module, findSourceFile(module, sourceURI), text)...)
 	}
 
 	if snapshot, ok := ls.docs.Snapshot(path); ok {

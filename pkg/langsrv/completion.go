@@ -109,17 +109,16 @@ func (ls *zirricLangserver) completionItemsForFile(path string, pos protocol.Pos
 			if scope.isTypeExpr {
 				// In type expression @: only attribute types without call syntax.
 				if item, ok := typeExprAttributeItem(sym, atPos, pos); ok {
-					items = append(items, item)
+					items = append(items, withDocs(item, sym.Decl))
 				}
 			} else {
 				// Declaration/global @: attribute with call syntax.
 				if item, ok := attributeContextCompletionItem(sym, atPos, pos); ok {
-					items = append(items, item)
+					items = append(items, withDocs(item, sym.Decl))
 				}
 			}
 		} else {
-			item := contextAwareCompletionItem(sym, scope)
-			items = append(items, item)
+			items = append(items, withDocs(contextAwareCompletionItem(sym, scope), sym.Decl))
 		}
 	}
 
@@ -146,15 +145,15 @@ func (ls *zirricLangserver) completionItemsForFile(path string, pos protocol.Pos
 							label := "@" + sym.Name
 							filterText := sym.Name
 							editRange := protocol.Range{Start: atPos, End: pos}
-							items = append(items, protocol.CompletionItem{
+							items = append(items, withDocs(protocol.CompletionItem{
 								Label: label, FilterText: &filterText, Kind: &kind,
 								TextEdit: protocol.TextEdit{Range: editRange, NewText: "@" + sym.Name},
-							})
+							}, resolved))
 						}
 					} else {
 						if attr, ok := asAttrDecl(resolved); ok {
 							editRange := protocol.Range{Start: atPos, End: pos}
-							items = append(items, attributeSnippetItem(sym.Name, attr.Fields, editRange))
+							items = append(items, withDocs(attributeSnippetItem(sym.Name, attr.Fields, editRange), resolved))
 						}
 					}
 				case *ast.DeclImportMember:
@@ -168,15 +167,15 @@ func (ls *zirricLangserver) completionItemsForFile(path string, pos protocol.Pos
 							label := "@" + sym.Name
 							filterText := sym.Name
 							editRange := protocol.Range{Start: atPos, End: pos}
-							items = append(items, protocol.CompletionItem{
+							items = append(items, withDocs(protocol.CompletionItem{
 								Label: label, FilterText: &filterText, Kind: &kind,
 								TextEdit: protocol.TextEdit{Range: editRange, NewText: "@" + sym.Name},
-							})
+							}, resolved))
 						}
 					} else {
 						if attr, ok := asAttrDecl(resolved); ok {
 							editRange := protocol.Range{Start: atPos, End: pos}
-							items = append(items, attributeSnippetItem(sym.Name, attr.Fields, editRange))
+							items = append(items, withDocs(attributeSnippetItem(sym.Name, attr.Fields, editRange), resolved))
 						}
 					}
 				}
@@ -220,12 +219,12 @@ func (ls *zirricLangserver) completionItemsForFile(path string, pos protocol.Pos
 						kind := protocol.CompletionItemKindInterface
 						label := "@" + qualName
 						filterText := qualName
-						items = append(items, protocol.CompletionItem{
+						items = append(items, withDocs(protocol.CompletionItem{
 							Label: label, FilterText: &filterText, Kind: &kind,
 							TextEdit: protocol.TextEdit{Range: editRange, NewText: "@" + qualName},
-						})
+						}, decl))
 					} else {
-						items = append(items, qualifiedAttributeSnippetItem(alias, msym.Name, decl.Fields, editRange))
+						items = append(items, withDocs(qualifiedAttributeSnippetItem(alias, msym.Name, decl.Fields, editRange), decl))
 					}
 				}
 			}
@@ -250,7 +249,7 @@ func (ls *zirricLangserver) completionItemsForFile(path string, pos protocol.Pos
 					item.Detail = &detail
 				}
 			}
-			items = append(items, item)
+			items = append(items, withDocs(item, decl))
 		}
 	}
 
@@ -286,9 +285,9 @@ func importedModuleCompletions(
 			switch decl := sym.Decl.(type) {
 			case *ast.DeclAttr:
 				if isTypeExpr {
-					items = append(items, typeAttributeMemberItem(sym.Name, memberRange))
+					items = append(items, withDocs(typeAttributeMemberItem(sym.Name, memberRange), decl))
 				} else {
-					items = append(items, attributeMemberSnippetItem(sym.Name, decl.Fields, memberRange))
+					items = append(items, withDocs(attributeMemberSnippetItem(sym.Name, decl.Fields, memberRange), decl))
 				}
 			}
 		} else {
@@ -330,7 +329,7 @@ func importedModuleCompletions(
 					item.Detail = &detail
 				}
 			}
-			items = append(items, item)
+			items = append(items, withDocs(item, sym.Decl))
 		}
 	}
 	return items
@@ -885,7 +884,7 @@ func (ls *zirricLangserver) importBlockCompletions(
 				item.Detail = &detail
 			}
 		}
-		items = append(items, item)
+		items = append(items, withDocs(item, sym.Decl))
 	}
 	return items
 }
@@ -1051,4 +1050,18 @@ func nodeOffset(node ast.Node) int {
 	}
 
 	return tok.Source.Offset
+}
+
+// withDocs attaches decl's doc comment to item, so a client can show it beside the completion menu.
+func withDocs(item protocol.CompletionItem, decl any) protocol.CompletionItem {
+	documented, ok := decl.(ast.Documented)
+	if !ok {
+		return item
+	}
+	docs := documented.ProvidedDocs()
+	if docs == nil || docs.Content == "" {
+		return item
+	}
+	item.Documentation = protocol.MarkupContent{Kind: protocol.MarkupKindMarkdown, Value: docs.Content}
+	return item
 }

@@ -13,6 +13,13 @@ import (
 type overlayFS struct {
 	base billy.Filesystem
 	docs *documentStore
+	// prefix is the directory a chrooted overlay sits in, since open documents are keyed by their path from the workspace root.
+	prefix string
+}
+
+// docPath is the document store's key for name.
+func (fs *overlayFS) docPath(name string) string {
+	return cleanPath(filepath.Join(fs.prefix, name))
 }
 
 func newOverlayFS(base billy.Filesystem, docs *documentStore) billy.Filesystem {
@@ -25,7 +32,7 @@ func (fs *overlayFS) Create(filename string) (billy.File, error) {
 
 func (fs *overlayFS) Open(filename string) (billy.File, error) {
 	filename = cleanPath(filename)
-	if snapshot, ok := fs.docs.Snapshot(filename); ok {
+	if snapshot, ok := fs.docs.Snapshot(fs.docPath(filename)); ok {
 		return newMemFile(filename, snapshot.Text), nil
 	}
 
@@ -42,7 +49,7 @@ func (fs *overlayFS) OpenFile(filename string, flag int, perm os.FileMode) (bill
 
 func (fs *overlayFS) Stat(filename string) (os.FileInfo, error) {
 	filename = cleanPath(filename)
-	if snapshot, ok := fs.docs.Snapshot(filename); ok {
+	if snapshot, ok := fs.docs.Snapshot(fs.docPath(filename)); ok {
 		return memFileInfo{name: filepath.Base(filename), size: int64(len(snapshot.Text)), modTime: snapshot.ModTime}, nil
 	}
 
@@ -78,8 +85,9 @@ func (fs *overlayFS) ReadDir(path string) ([]os.FileInfo, error) {
 		entryMap[entry.Name()] = entry
 	}
 
+	dir := fs.docPath(path)
 	for _, docPath := range fs.docs.Paths() {
-		if filepath.Dir(docPath) != path {
+		if filepath.Dir(docPath) != dir {
 			continue
 		}
 
@@ -117,7 +125,11 @@ func (fs *overlayFS) MkdirAll(filename string, perm os.FileMode) error {
 	return fs.base.MkdirAll(filename, perm)
 }
 
+// Lstat sees open buffers as Stat does, since directory walks list them through ReadDir and then Lstat each entry.
 func (fs *overlayFS) Lstat(filename string) (os.FileInfo, error) {
+	if snapshot, ok := fs.docs.Snapshot(fs.docPath(filename)); ok {
+		return memFileInfo{name: filepath.Base(filename), size: int64(len(snapshot.Text)), modTime: snapshot.ModTime}, nil
+	}
 	return fs.base.Lstat(filename)
 }
 
@@ -140,7 +152,7 @@ func (fs *overlayFS) Chroot(path string) (billy.Filesystem, error) {
 		return nil, err
 	}
 
-	return &overlayFS{base: base, docs: fs.docs}, nil
+	return &overlayFS{base: base, docs: fs.docs, prefix: filepath.Join(fs.prefix, path)}, nil
 }
 
 func (fs *overlayFS) Root() string {

@@ -4,7 +4,7 @@
 //
 // The runner finds tests through `reflect`: it walks the modules of the running package, reads the functions carrying `@tests.Test`, and builds a `tests.TestCase` for each.
 //
-// `discover` and its siblings only find; `exec` runs what it is given and emits a `tests.TestEvent` as each test starts and finishes, which is what a reporter subscribes to. `runT` is the two put together with TAP output, and is what a `Cavefile` test task normally calls.
+// `discover` and its siblings only find; `exec` runs what it is given and emits a `tests.TestEvent` as each test starts and finishes, which is what a reporter subscribes to. `runT` is the two put together with TAP output, and is what a `Cavefile` test task normally calls; `runNamed` does the same for the tests a list of full test or module names selects, which is what `zirric test` runs when given names.
 //
 // `@tests.Only` is applied here rather than at discovery: if any discovered test carries it, the run narrows to those.
 //

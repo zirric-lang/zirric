@@ -1,0 +1,85 @@
+package langsrv
+
+import (
+	"encoding/json"
+	"errors"
+
+	"github.com/tliron/glsp"
+	protocol "github.com/tliron/glsp/protocol_3_16"
+)
+
+// glsp only speaks LSP 3.16, so the methods 3.17 added are served here, ahead of its handler.
+
+const methodTextDocumentInlayHint = "textDocument/inlayHint"
+
+// extendedHandler answers the 3.17 methods in methods and hands everything else to base.
+type extendedHandler struct {
+	base    *protocol.Handler
+	methods map[string]func(ctx *glsp.Context) (any, error)
+	// onInitialize sees the raw initialize params, whose 3.17 client capabilities glsp's types drop.
+	onInitialize func(params json.RawMessage)
+}
+
+func (h *extendedHandler) Handle(ctx *glsp.Context) (r any, validMethod bool, validParams bool, err error) {
+	if ctx.Method == protocol.MethodInitialize && h.onInitialize != nil {
+		h.onInitialize(ctx.Params)
+	}
+	method, ok := h.methods[ctx.Method]
+	if !ok {
+		return h.base.Handle(ctx)
+	}
+	if !h.base.IsInitialized() {
+		return nil, true, true, errors.New("server not initialized")
+	}
+	r, err = method(ctx)
+	var syntaxErr *json.SyntaxError
+	var typeErr *json.UnmarshalTypeError
+	if errors.As(err, &syntaxErr) || errors.As(err, &typeErr) {
+		return nil, true, false, err
+	}
+	return r, true, true, err
+}
+
+// typedMethod decodes a method's params before calling it.
+func typedMethod[P any, R any](fn func(ctx *glsp.Context, params *P) (R, error)) func(ctx *glsp.Context) (any, error) {
+	return func(ctx *glsp.Context) (any, error) {
+		var params P
+		if err := json.Unmarshal(ctx.Params, &params); err != nil {
+			return nil, err
+		}
+		return fn(ctx, &params)
+	}
+}
+
+// serverCapabilities adds the 3.17 capabilities to glsp's.
+type serverCapabilities struct {
+	protocol.ServerCapabilities
+	InlayHintProvider     any `json:"inlayHintProvider,omitempty"`
+	TypeHierarchyProvider any `json:"typeHierarchyProvider,omitempty"`
+	DiagnosticProvider    any `json:"diagnosticProvider,omitempty"`
+}
+
+type initializeResult struct {
+	Capabilities serverCapabilities                   `json:"capabilities"`
+	ServerInfo   *protocol.InitializeResultServerInfo `json:"serverInfo,omitempty"`
+}
+
+type inlayHintParams struct {
+	TextDocument protocol.TextDocumentIdentifier `json:"textDocument"`
+	Range        protocol.Range                  `json:"range"`
+}
+
+type inlayHintKind int
+
+const (
+	inlayHintKindType      inlayHintKind = 1
+	inlayHintKindParameter inlayHintKind = 2
+)
+
+type inlayHint struct {
+	Position     protocol.Position `json:"position"`
+	Label        string            `json:"label"`
+	Kind         inlayHintKind     `json:"kind,omitempty"`
+	PaddingLeft  bool              `json:"paddingLeft,omitempty"`
+	PaddingRight bool              `json:"paddingRight,omitempty"`
+}

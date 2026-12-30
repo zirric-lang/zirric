@@ -90,6 +90,15 @@ func (a *Analyzer) AllocateGlobalId() int {
 	return id
 }
 
+// Retain forgets every analyzed module keep rejects, so a long-lived analyzer analyzes it again the next time it is asked to, while the modules it keeps stay analyzed.
+func (a *Analyzer) Retain(keep func(*ast.ContextModule) bool) {
+	for module := range a.analyzed {
+		if !keep(module) {
+			delete(a.analyzed, module)
+		}
+	}
+}
+
 func (a *Analyzer) Analyze(module *ast.ContextModule, reserveModule bool) ([]AnalysisError, *ast.ContextModule) {
 	if module == nil {
 		return []AnalysisError{{

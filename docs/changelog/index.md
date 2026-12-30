@@ -7,7 +7,11 @@ description: Release history of the Zirric programming language.
 
 ::: changelog
 
-== v0.2.0-next
+== v0.2.1
+
+The language server gains code lenses with test results, quick fixes, inlay hints, semantic tokens, call and type hierarchies, rename-aware imports and formatting while you type, and answers about twenty times faster; `zirric test` runs single tests. [Full release notes →](/changelog/v0.2.1)
+
+== v0.2.0
 
 Routines, scopes and channels in the new `co` module, interactive terminal program libraries in `terminal` and `tui`, string interpolation and `fmt` taking its writer first. [Full release notes →](/changelog/v0.2.0)
 

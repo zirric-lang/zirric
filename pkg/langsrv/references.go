@@ -3,7 +3,6 @@ package langsrv
 import (
 	"path/filepath"
 
-	"code.knabel.dev/zirric-lang/zirric/pkg/analyzer"
 	"code.knabel.dev/zirric-lang/zirric/pkg/ast"
 	"code.knabel.dev/zirric-lang/zirric/pkg/registry"
 	"code.knabel.dev/zirric-lang/zirric/pkg/token"
@@ -53,6 +52,11 @@ type symbolReferences struct {
 
 // resolveSymbolReferences resolves the symbol at pos in path and collects every reference across the workspace. Returns nil if there's no symbol at pos.
 func (ls *zirricLangserver) resolveSymbolReferences(path string, pos protocol.Position) *symbolReferences {
+	return ls.resolveSymbolReferencesIn(path, pos, "")
+}
+
+// resolveSymbolReferencesIn is resolveSymbolReferences limited to the module directory onlyDir, or the whole workspace when onlyDir is empty.
+func (ls *zirricLangserver) resolveSymbolReferencesIn(path string, pos protocol.Position, onlyDir string) *symbolReferences {
 	text, err := readFileText(ls.fs, path)
 	if err != nil {
 		return nil
@@ -65,8 +69,7 @@ func (ls *zirricLangserver) resolveSymbolReferences(path string, pos protocol.Po
 
 	// Skip if any file in the module has parse errors: error recovery can leave malformed nodes the analyzer isn't safe to walk.
 	if !moduleHasParseErrors(parseErrsByFile) {
-		an := analyzer.New(ls.resolver)
-		an.Analyze(module, false)
+		ls.analyzeModule(module)
 	}
 
 	word, wordRange := wordAtPosition(text, pos)
@@ -149,8 +152,7 @@ func (ls *zirricLangserver) resolveSymbolReferences(path string, pos protocol.Po
 	result.original = original
 	result.editable = true
 
-	an := analyzer.New(ls.resolver)
-	an.Analyze(declMod, false)
+	ls.analyzeModule(declMod)
 
 	if declText, ferr := ls.readSourceText(declPath); ferr == nil {
 		end := nameTok.Source.Offset + len(nameTok.Literal)
@@ -164,9 +166,15 @@ func (ls *zirricLangserver) resolveSymbolReferences(path string, pos protocol.Po
 	// Search declDir (where the symbol is actually declared) plus every other directory-module that imports it, so a reference is found regardless of which file the request originated from.
 	seen := make(map[refKey]struct{})
 	targetURIs := currentModuleURIs(ls, declDir)
-	result.locations = ls.collectReferencesInModule(declMod, declSrcToPath, declaringModule, original, targetURIs, seen)
+	if onlyDir == "" || onlyDir == declDir {
+		result.locations = ls.collectReferencesInModule(declMod, declSrcToPath, declaringModule, original, targetURIs, seen)
+	}
 
-	for _, dir := range ls.collectModuleDirs(".") {
+	dirs := []string{onlyDir}
+	if onlyDir == "" {
+		dirs = ls.collectModuleDirs(".")
+	}
+	for _, dir := range dirs {
 		if dir == declDir {
 			continue
 		}
@@ -177,8 +185,7 @@ func (ls *zirricLangserver) resolveSymbolReferences(path string, pos protocol.Po
 		if !moduleImportsAny(otherMod, targetURIs) {
 			continue
 		}
-		an := analyzer.New(ls.resolver)
-		an.Analyze(otherMod, false)
+		ls.analyzeModule(otherMod)
 		result.locations = append(result.locations, ls.collectReferencesInModule(otherMod, otherSrcToPath, declaringModule, original, targetURIs, seen)...)
 	}
 

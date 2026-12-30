@@ -18,7 +18,7 @@ import tests.runner
 
 The runner finds tests through [`reflect`](../../reflect/index.md): it walks the modules of the running package, reads the functions carrying [`@tests.Test`](../../tests/index.md#test), and builds a [`tests.TestCase`](../../tests/index.md#testcase) for each.
 
-[`discover`](#discover) and its siblings only find; [`exec`](#exec) runs what it is given and emits a [`tests.TestEvent`](../../tests/index.md#testevent) as each test starts and finishes, which is what a reporter subscribes to. [`runT`](#runt) is the two put together with TAP output, and is what a `Cavefile` test task normally calls.
+[`discover`](#discover) and its siblings only find; [`exec`](#exec) runs what it is given and emits a [`tests.TestEvent`](../../tests/index.md#testevent) as each test starts and finishes, which is what a reporter subscribes to. [`runT`](#runt) is the two put together with TAP output, and is what a `Cavefile` test task normally calls; [`runNamed`](#runnamed) does the same for the tests a list of full test or module names selects, which is what `zirric test` runs when given names.
 
 [`@tests.Only`](../../tests/index.md#only) is applied here rather than at discovery: if any discovered test carries it, the run narrows to those.
 
@@ -65,7 +65,7 @@ The runner finds tests through [`reflect`](../../reflect/index.md): it walks the
 
 ## Contents
 
-- **Functions** — [`discover`](#discover), [`discoverAll`](#discoverall), [`discoverWhere`](#discoverwhere), [`exec`](#exec), [`runT`](#runt), [`runWhere`](#runwhere)
+- **Functions** — [`discover`](#discover), [`discoverAll`](#discoverall), [`discoverWhere`](#discoverwhere), [`exec`](#exec), [`runNamed`](#runnamed), [`runT`](#runt), [`runWhere`](#runwhere)
 - **Constants** — [`ignoreEvents`](#ignoreevents)
 
 ---
@@ -119,6 +119,20 @@ fn exec(discovered: [tests.TestCase], onEvent: fn(tests.TestEvent)) -> tests.Tes
 
 Runs test cases, emitting events, and returns a report.
 This is the primitive the entry points below build on: it executes exactly the cases it is given and neither discovers nor reports anything itself.
+
+---
+
+### `runNamed` {#runnamed}
+
+<small>`tests/runner/runner.zirr:155`</small>
+
+```zirric
+fn runNamed(names: [String]) -> tests.TestReport
+```
+
+Runs the tests that names select, reporting TAP to stdout.
+A name selects the test of that full name, such as `example.strings._t.testJoins`, or every test of the module of that name.
+Exits with a non-zero status when any selected test failed.
 
 ---
 

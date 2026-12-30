@@ -148,3 +148,39 @@ fn runWhere(predicate: fn(String) -> Bool) -> tests.TestReport {
 fn runT() -> tests.TestReport {
 	runWhere(fn(name) { strings.hasSuffix(name, "_t") })
 }
+
+// Runs the tests that names select, reporting TAP to stdout.
+// A name selects the test of that full name, such as `example.strings._t.testJoins`, or every test of the module of that name.
+// Exits with a non-zero status when any selected test failed.
+fn runNamed(names: [String]) -> tests.TestReport {
+	const discovered = discoverWhere(fn(module) { _selectsModule(names, module) })
+	var selected = []
+	for c <- discovered {
+		if _selectsName(names, c.name) {
+			selected = append(selected, c)
+		}
+	}
+	const report = exec(selected, tap.reporter(os.stdout()))
+	if len(report.fail) > 0 {
+		os.exit(1)
+	}
+	return report
+}
+
+fn _selectsModule(names: [String], module: String) -> Bool {
+	for name <- names {
+		if name == module || strings.hasPrefix(name, module + ".") {
+			return true
+		}
+	}
+	return false
+}
+
+fn _selectsName(names: [String], testName: String) -> Bool {
+	for name <- names {
+		if name == testName || strings.hasPrefix(testName, name + ".") {
+			return true
+		}
+	}
+	return false
+}
