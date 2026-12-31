@@ -51,6 +51,13 @@ tasks:
       - go build -v ./...
       - go build -v -ldflags "{{.LDFLAGS}}" -o zirric ./cmd/zirric
 
+  playground:
+    desc: Build the browser playground into dist/playground; serve that folder to try it
+    cmds:
+      - mkdir -p dist/playground
+      - GOOS=js GOARCH=wasm go build -trimpath -ldflags "-s -w {{.LDFLAGS}}" -o dist/playground/zirric.wasm ./cmd/zirric-wasm
+      - cp "$(go env GOROOT)/lib/wasm/wasm_exec.js" cmd/zirric-wasm/web/index.html cmd/zirric-wasm/web/memfs.js cmd/zirric-wasm/web/zirric-worker.js dist/playground/
+
   version:sync:
     desc: Write the build's version into the Cavefile, so the package and the binary agree
     run: once
