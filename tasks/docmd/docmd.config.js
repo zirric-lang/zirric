@@ -448,14 +448,26 @@ module.exports = {
       children: [
         {
           title: "HTML",
-          path: "https://code.knabel.dev/zirric-lang/html",
+          path: "https://github.com/zirric-lang/html",
           icon: "code-xml",
           external: true
         },
         {
           title: "MD",
-          path: "https://code.knabel.dev/zirric-lang/md",
+          path: "https://github.com/zirric-lang/md",
           icon: "file-text",
+          external: true
+        },
+        {
+          title: "Widgets",
+          path: "https://github.com/zirric-lang/widgets",
+          icon: "component",
+          external: true
+        },
+        {
+          title: "Hang",
+          path: "https://hang.knabel.dev",
+          icon: "square-terminal",
           external: true
         }
       ]
