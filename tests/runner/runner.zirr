@@ -1,5 +1,6 @@
 mod github.com.zirric_lang.zirric.tests.runner
 
+import arrays
 import tests
 import tests.tap
 import reflect
@@ -158,7 +159,8 @@ fn runT() -> tests.TestReport {
 // A name selects the test of that full name, such as `example.strings._t.testJoins`, or every test of the module of that name.
 // Exits with a non-zero status when any selected test failed.
 fn runNamed(names: [String]) -> tests.TestReport {
-	const discovered = discoverWhere(fn(module) { _selectsModule(names, module) })
+	const project = pkgs.mainPackage()
+	const discovered = discoverAll(pkgs.modulesWhere(project, fn(module) { _selectsModule(names, project.moduleNames, module) }))
 	var selected = []
 	for c <- discovered {
 		if _selectsName(names, c.name) {
@@ -172,9 +174,14 @@ fn runNamed(names: [String]) -> tests.TestReport {
 	return report
 }
 
-fn _selectsModule(names: [String], module: String) -> Bool {
+// A name selects the module it names, or the module of the test it names; not the modules above, which only share its beginning, so as not to run their code.
+fn _selectsModule(names: [String], modules: [String], module: String) -> Bool {
 	for name <- names {
-		if name == module || strings.hasPrefix(name, module + ".") {
+		if name == module {
+			return true
+		}
+		const isTestOfModule = strings.hasPrefix(name, module + ".") && !strings.contains(strings.trimPrefix(name, module + "."), ".")
+		if isTestOfModule && !arrays.contains(modules, name) {
 			return true
 		}
 	}
