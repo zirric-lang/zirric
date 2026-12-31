@@ -1,0 +1,6 @@
+mod wrongmod
+
+import cave
+
+@cave.Package()
+data WrongMod {}

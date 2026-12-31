@@ -1,0 +1,7 @@
+mod wrongmod.elsewhere
+
+import fmt
+import os
+import w = wrongmod
+
+fmt.fprintln(os.stdout(), w.greeting())

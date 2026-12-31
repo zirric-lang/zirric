@@ -1,0 +1,7 @@
+mod rootsiblings.shout
+
+import strings
+
+fn loud(text: String) -> String {
+	strings.from(strings.toUpper(text))
+}

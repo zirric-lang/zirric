@@ -1,0 +1,5 @@
+mod wrongmod
+
+fn greeting() -> String {
+	"hello"
+}

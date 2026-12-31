@@ -1,0 +1,8 @@
+mod rootsiblings
+
+import fmt
+import os
+import shout
+
+fmt.fprintln(os.stdout(), greeting())
+fmt.fprintln(os.stdout(), shout.loud(greeting()))
