@@ -12,10 +12,10 @@ import (
 	"strings"
 	"sync"
 
-	"github.com/go-git/go-billy/v5/osfs"
 	"github.com/tliron/glsp"
 	protocol "github.com/tliron/glsp/protocol_3_16"
 	"github.com/zirric-lang/zirric/pkg/cavefile"
+	"github.com/zirric-lang/zirric/pkg/hostfs"
 	"github.com/zirric-lang/zirric/pkg/orchestra"
 	"github.com/zirric-lang/zirric/pkg/pkgmanager"
 )
@@ -121,7 +121,7 @@ func (ls *zirricLangserver) installDependencies(ctx *glsp.Context, progress *pro
 		return 0, err
 	}
 	orch, err := orchestra.New(orchestra.Config{
-		ProjectFS:   osfs.New(ls.rootPath),
+		ProjectFS:   hostfs.New(ls.rootPath),
 		RegistryFS:  registryFS,
 		PackageName: filepath.Base(ls.rootPath),
 	})

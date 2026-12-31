@@ -8,7 +8,7 @@ import (
 	"sync"
 	gotime "time"
 
-	"github.com/go-git/go-billy/v5/osfs"
+	"github.com/zirric-lang/zirric/pkg/hostfs"
 
 	"github.com/zirric-lang/zirric/pkg/ast"
 )
@@ -61,7 +61,7 @@ func (*OSPlugin) Bind(ctx BindContext, module *ast.SymbolTable, decl *ast.Symbol
 		})
 	case "fs":
 		return MakeExternFunc(decl, func(caller VMCaller, args []RuntimeValue) (RuntimeValue, error) {
-			return MakeFileSystem(caller, osfs.New("/"))
+			return MakeFileSystem(caller, hostfs.New("/"))
 		})
 	case "cwd":
 		return MakeExternFunc(decl, func(_ VMCaller, _ []RuntimeValue) (RuntimeValue, error) {

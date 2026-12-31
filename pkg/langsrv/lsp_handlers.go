@@ -10,9 +10,9 @@ import (
 
 	"github.com/go-git/go-billy/v5"
 	"github.com/go-git/go-billy/v5/memfs"
-	"github.com/go-git/go-billy/v5/osfs"
 	"github.com/tliron/glsp"
 	protocol "github.com/tliron/glsp/protocol_3_16"
+	"github.com/zirric-lang/zirric/pkg/hostfs"
 	"github.com/zirric-lang/zirric/pkg/orchestra"
 )
 
@@ -163,7 +163,7 @@ func (ls *zirricLangserver) didClose(ctx *glsp.Context, params *protocol.DidClos
 
 func (ls *zirricLangserver) setRoot(rootPath string) {
 	rootPath = filepath.Clean(rootPath)
-	base := osfs.New(rootPath)
+	base := hostfs.New(rootPath)
 	ls.setFilesystem(base, rootPath)
 }
 

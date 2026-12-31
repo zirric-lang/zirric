@@ -9,10 +9,10 @@ import (
 	"strings"
 
 	"github.com/go-git/go-billy/v5"
-	"github.com/go-git/go-billy/v5/osfs"
 	billyutil "github.com/go-git/go-billy/v5/util"
 	"github.com/zirric-lang/zirric/pkg/analyzer"
 	"github.com/zirric-lang/zirric/pkg/diag"
+	"github.com/zirric-lang/zirric/pkg/hostfs"
 	"github.com/zirric-lang/zirric/pkg/orchestra"
 )
 
@@ -49,13 +49,13 @@ func newOrchestraWith(projectFS billy.Filesystem, packageName string, ignoreLang
 }
 
 // cwdFS returns a filesystem rooted at the current working directory's absolute path.
-// osfs.New(".") would work too, but its Root() stays the literal string ".", which breaks anything deriving a project identity from it (e.g. ParseCavefile's fallback package name).
+// hostfs.New(".") would work too, but its Root() stays the literal string ".", which breaks anything deriving a project identity from it (e.g. ParseCavefile's fallback package name).
 func cwdFS() (billy.Filesystem, error) {
 	wd, err := os.Getwd()
 	if err != nil {
 		return nil, err
 	}
-	return osfs.New(wd), nil
+	return hostfs.New(wd), nil
 }
 
 func currentDirPackageName() string {
@@ -80,7 +80,7 @@ func projectOf(absPath string) (billy.Filesystem, string, error) {
 		}
 	}
 	rel, _ := within(root, absPath)
-	return osfs.New(root), rel, nil
+	return hostfs.New(root), rel, nil
 }
 
 // within is path relative to dir, if it lies in dir.

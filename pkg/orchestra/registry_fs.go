@@ -6,7 +6,7 @@ import (
 	"path/filepath"
 
 	"github.com/go-git/go-billy/v5"
-	"github.com/go-git/go-billy/v5/osfs"
+	"github.com/zirric-lang/zirric/pkg/hostfs"
 )
 
 // DefaultRegistryFS returns the shared on-disk package registry cache: $ZIRRIC_REGISTRY, or $ZIRRIC_PATH/registry, or ~/.zirric/registry.
@@ -27,5 +27,5 @@ func DefaultRegistryFS() (billy.Filesystem, error) {
 	if err := os.MkdirAll(registryRoot, 0o755); err != nil {
 		return nil, err
 	}
-	return osfs.New(registryRoot), nil
+	return hostfs.New(registryRoot), nil
 }
