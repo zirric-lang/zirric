@@ -41,7 +41,7 @@ zirric main.zirr --loud          # flags reach it the same way, unparsed by the 
 
 A first argument ending in `.zirr`, or naming a directory that exists, is a program to run — unless a command, built in or a task, already answers to that name. `run` does not parse flags of its own, so a program's flags never collide with the CLI's.
 
-A program runs in the package of the nearest `Cavefile` above it, wherever you start `zirric`, so its imports resolve the same from any directory and by a relative or an absolute path. A program in no package runs with the working directory as its project, or with its own folder when it lies outside the working directory. `os.args()` returns the script path followed by everything you passed:
+In a package, a file is one of the files of its directory's module, so it runs together with the others there and sees their declarations, and a file declaring another module than its directory's is reported as such. A loose script, in no package, runs alone. A program runs in the package of the nearest `Cavefile` above it, wherever you start `zirric`, so its imports resolve the same from any directory and by a relative or an absolute path. A program in no package runs with the working directory as its project, or with its own folder when it lies outside the working directory. `os.args()` returns the script path followed by everything you passed:
 
 ```zirric
 import fmt

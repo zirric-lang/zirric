@@ -155,6 +155,8 @@ func (o *Orchestra) ParseModulePath(ctx context.Context, modulePath string, reso
 	return o.ParseModule(ctx, mod, resolver)
 }
 
+// ParseFile parses the module a program file belongs to, which in a package is every file of its directory, not the file alone.
+// A lone file registered under its module's name would stand in for that module everywhere: its siblings would vanish from it, and from every import of it, which reads as a module that lost its declarations.
 func (o *Orchestra) ParseFile(ctx context.Context, filePath string, resolver *ModuleResolver) (*ast.ContextModule, error) {
 	if err := ctx.Err(); err != nil {
 		return nil, err
@@ -163,7 +165,36 @@ func (o *Orchestra) ParseFile(ctx context.Context, filePath string, resolver *Mo
 	if err != nil {
 		return nil, err
 	}
-	// A file belongs to the module its directory names, however it was reached.
+	if mod := o.packageModuleOf(filePath, source); mod != nil {
+		return o.ParseModule(ctx, mod, resolver)
+	}
+	return o.parseFileAlone(ctx, filePath, source, resolver)
+}
+
+// packageModuleOf returns the module of the package that holds source, or nil for a file that belongs to none.
+// Only a package has modules made of directories: the files beside a loose script are programs of their own, and must not run with it.
+func (o *Orchestra) packageModuleOf(filePath string, source registry.Source) registry.ResolvedModule {
+	if o.cavefilePath == "" {
+		return nil
+	}
+	mod, err := o.resolveModule(filepath.Dir(filePath))
+	if err != nil {
+		return nil
+	}
+	sources, err := mod.Sources()
+	if err != nil {
+		return nil
+	}
+	for _, s := range sources {
+		if s.URI() == source.URI() {
+			return mod
+		}
+	}
+	return nil
+}
+
+// parseFileAlone parses source as the only file of the module its directory names, which is right for a loose script and for the Cavefile, whose root module the package's own sources must not join.
+func (o *Orchestra) parseFileAlone(ctx context.Context, filePath string, source registry.Source, resolver *ModuleResolver) (*ast.ContextModule, error) {
 	mod := staticmodule.NewModule(registry.JoinModuleURI(o.projectBaseURI, filepath.ToSlash(filepath.Dir(filePath))), []registry.Source{source})
 	return o.ParseModule(ctx, mod, resolver)
 }
@@ -355,7 +386,11 @@ func (o *Orchestra) compileCavefileForTasks(ctx context.Context) (*compiler.Byte
 		return nil, nil, nil, err
 	}
 
-	module, err := o.ParseFile(ctx, o.cavefilePath, resolver)
+	source, err := o.readSourceFile(o.cavefilePath)
+	if err != nil {
+		return nil, nil, nil, err
+	}
+	module, err := o.parseFileAlone(ctx, o.cavefilePath, source, resolver)
 	if err != nil {
 		return nil, nil, nil, err
 	}

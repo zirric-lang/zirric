@@ -223,6 +223,18 @@ func (vm *VM) CallFunction(fn runtime.RuntimeValue, args ...runtime.RuntimeValue
 	return vm.pop(), nil
 }
 
+// TryCallFunction calls fn as CallFunction does, and when it fails, unwinds the frames and stack it left behind, so that the code calling it can carry on as if the call had returned.
+// It is what lets the test runner report a test that fails at runtime and go on to the next one.
+func (vm *VM) TryCallFunction(fn runtime.RuntimeValue, args ...runtime.RuntimeValue) (runtime.RuntimeValue, error) {
+	framesIdx, sp := vm.framesIdx, vm.sp
+	value, err := vm.CallFunction(fn, args...)
+	if err != nil {
+		vm.framesIdx, vm.sp = framesIdx, sp
+		return nil, err
+	}
+	return value, nil
+}
+
 // ResolveGlobal forces evaluation of the global at index id, for use outside normal bytecode execution.
 func (vm *VM) ResolveGlobal(id int) (runtime.RuntimeValue, error) {
 	if id < 0 || id >= len(vm.globals) {

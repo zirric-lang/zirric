@@ -383,9 +383,13 @@ const runningTotals = for n <- [1, 2, 3] {
 // runningTotals is [1, 3, 6], and total is 6
 ```
 
+A `for` written directly in the body is a `for` expression too, so it adds its own `Array` to the result on every pass. One whose body only assigns adds an empty `Array` each time, and analysis warns about it: a loop run for its assignments belongs before the `for` expression, or in a function of its own.
+
 ### For statement
 
 A `for` statement executes for side effects and produces no value. The body may contain multiple statements, including `return` if inside a function.
+
+A `for` statement ending a function body is therefore no implicit return value: a call that gets past the loop returns `void`. Analysis warns when the function declares a result other than `Void` or `Any`, as it does for a body ending in a `const` or `var` declaration; `return for x <- xs { … }` returns what the loop collects.
 
 ## Switch
 

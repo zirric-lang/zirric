@@ -7,6 +7,10 @@ description: Release history of the Zirric programming language.
 
 ::: changelog
 
+== v0.3.1-next
+
+Warnings for a value that is certainly lost, and a test failing at runtime no longer ends the run. [Full release notes →](/changelog/v0.3.1)
+
 == v0.3.0
 
 Zirric moves to GitHub and its standard library to `github.com.zirric_lang.zirric`, a `(` or `[` starting a line begins a new expression, and fixes for bugs found while building hang. [Full release notes →](/changelog/v0.3.0)

@@ -29,12 +29,15 @@ fn exec(discovered: [tests.TestCase], onEvent: fn(tests.TestEvent)) -> tests.Tes
 		}
 
 		onEvent(tests.Started(c))
-		var r = c.impl()
-		// A test answering with something that is no Result fails on its own, naming itself, rather than stopping the run inside the runner.
-		if r is @AnyResult {
-			r = AnyResult(r).toResult(r)
+		// A test fails on its own, naming itself, when it fails at runtime or answers with something that is no Result, rather than stopping the run inside the runner.
+		const attempt = _attempt(c.impl)
+		var r = attempt
+		if attempt is Err {
+			r = Err("\(c.name) failed with an error: \(attempt.reason)")
+		} else if attempt.value is @AnyResult {
+			r = AnyResult(attempt.value).toResult(attempt.value)
 		} else {
-			r = Err("\(c.name) did not return a Result, got \(r)")
+			r = Err("\(c.name) did not return a Result, got \(attempt.value)")
 		}
 		onEvent(tests.Finished(c, r))
 
@@ -189,3 +192,6 @@ fn _selectsName(names: [String], testName: String) -> Bool {
 	}
 	return false
 }
+
+// Calls body, answering with `Ok` of what it returns, or with `Err` of the error it fails with at runtime.
+extern fn _attempt(body: fn() -> Any) -> Result

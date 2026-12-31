@@ -98,3 +98,31 @@ ZF
   [ "$status" -eq 0 ]
   [[ "$output" == *"hi from lib"* ]]
 }
+
+@test "a program in a package runs with the other files of its module" {
+  # The program used to be compiled alone under its module's name, so its siblings vanished from it and from every import of that module.
+  setup_fixture "$BATS_TEST_DIRNAME/zirric-run-fixtures/rootsiblings"
+
+  run_zirric run main.zirr
+  [ "$status" -eq 0 ]
+  [[ "$output" == *"hello"* ]]
+  [[ "$output" == *"HELLO"* ]]
+}
+
+@test "a loose script runs alone, without the scripts beside it" {
+  setup_fixture "$BATS_TEST_DIRNAME/zirric-run-fixtures/loosescripts"
+
+  run_zirric run a.zirr
+  [ "$status" -eq 0 ]
+  [[ "$output" == *"from a"* ]]
+  [[ "$output" != *"from b"* ]]
+}
+
+@test "a program declaring another module than its directory's is reported as such" {
+  setup_fixture "$BATS_TEST_DIRNAME/zirric-run-fixtures/wrongmod"
+
+  run_zirric run main.zirr
+  [ "$status" -ne 0 ]
+  [[ "$output" == *"conflicting module declaration"* ]]
+  [[ "$output" != *"does not declare"* ]]
+}

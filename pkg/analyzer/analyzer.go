@@ -120,10 +120,12 @@ func (a *Analyzer) Analyze(module *ast.ContextModule, reserveModule bool) ([]Ana
 	a.assignLocalFunctionIDs(module)
 	a.assignTypeSymbols(module)
 
-	errs := a.validateStaticRefs(module)
+	// A file declaring the wrong module comes first, since it tends to explain the errors that follow it.
+	errs := a.checkModuleDeclarations(module)
+	errs = append(errs, a.validateStaticRefs(module)...)
 	errs = append(errs, collectSymbolErrors(module.Symbols)...)
 	errs = append(errs, a.checkTypes(module)...)
-	errs = append(errs, a.checkModuleDeclarations(module)...)
+	errs = append(errs, a.checkLostValues(module)...)
 	return errs, module
 }
 

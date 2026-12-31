@@ -55,6 +55,20 @@ teardown() {
   [[ "$output" == *"does not compile"* ]]
 }
 
+@test "test fails a test that errors at runtime by name, and runs the others" {
+  # A runtime error in a test used to end the whole run, so every test after it went unreported.
+  setup_fixture "$BATS_TEST_DIRNAME/zirric-test-fixtures/crashing"
+
+  run_zirric test
+  [ "$status" -ne 0 ]
+  [[ "$output" == *"not ok 1 - crashing.thing._t.testACrashes"* ]]
+  [[ "$output" == *"crashing.thing._t.testACrashes failed with an error:"* ]]
+  [[ "$output" == *"ok 2 crashing.thing._t.testBPasses"* ]]
+  [[ "$output" == *"not ok 3 - crashing.thing._t.testCCrashesDeepInsideALoop"* ]]
+  [[ "$output" == *"ok 4 crashing.thing._t.testDPassesAfterwards"* ]]
+  [[ "$output" == *"# 2	2	0	0"* ]]
+}
+
 @test "test fails a test that returns no Result by name, and runs the others" {
   # The runner used to stop at such a test with an error inside itself, naming neither the test nor the rest.
   setup_fixture "$BATS_TEST_DIRNAME/zirric-test-fixtures/noresult"
