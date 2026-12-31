@@ -5,9 +5,9 @@ import (
 	"strings"
 	"testing"
 
-	"code.knabel.dev/zirric-lang/zirric/pkg/orchestra"
 	"github.com/go-git/go-billy/v5/memfs"
 	billyutil "github.com/go-git/go-billy/v5/util"
+	"github.com/zirric-lang/zirric/pkg/orchestra"
 )
 
 func TestRunCaveNew_CreatesCavefile(t *testing.T) {
@@ -116,16 +116,16 @@ func TestResolveCaveNewOptions_RejectsAModulePathThatIsNotOne(t *testing.T) {
 func TestResolveCaveNewOptions_DerivesNameAndURLFromTheGitRemote(t *testing.T) {
 	dir := t.TempDir()
 	runGit(t, dir, "init")
-	runGit(t, dir, "remote", "add", "origin", "git@code.knabel.dev:zirric-lang/zirric.git")
+	runGit(t, dir, "remote", "add", "origin", "git@github.com:zirric-lang/zirric.git")
 
 	opts, err := resolveCaveNewOptions(caveNewOptions{}, dir)
 	if err != nil {
 		t.Fatalf("resolve: %v", err)
 	}
-	if opts.gitURL != "https://code.knabel.dev/zirric-lang/zirric" {
+	if opts.gitURL != "https://github.com/zirric-lang/zirric" {
 		t.Errorf("gitURL = %q, want the https form without .git", opts.gitURL)
 	}
-	if opts.modulePath != "code.knabel.dev.zirric_lang.zirric" {
+	if opts.modulePath != "github.com.zirric_lang.zirric" {
 		t.Errorf("modulePath = %q, want it derived from the remote", opts.modulePath)
 	}
 }
@@ -133,7 +133,7 @@ func TestResolveCaveNewOptions_DerivesNameAndURLFromTheGitRemote(t *testing.T) {
 func TestResolveCaveNewOptions_FlagsWinOverTheGitRemote(t *testing.T) {
 	dir := t.TempDir()
 	runGit(t, dir, "init")
-	runGit(t, dir, "remote", "add", "origin", "https://code.knabel.dev/zirric-lang/zirric.git")
+	runGit(t, dir, "remote", "add", "origin", "https://github.com/zirric-lang/zirric.git")
 
 	opts, err := resolveCaveNewOptions(caveNewOptions{modulePath: "chosen.by.hand", gitURL: "https://example.com/other"}, dir)
 	if err != nil {
@@ -146,12 +146,12 @@ func TestResolveCaveNewOptions_FlagsWinOverTheGitRemote(t *testing.T) {
 
 func TestNormalizeGitURL(t *testing.T) {
 	cases := map[string]string{
-		"git@code.knabel.dev:zirric-lang/zirric.git":       "https://code.knabel.dev/zirric-lang/zirric",
-		"ssh://git@code.knabel.dev/zirric-lang/zirric.git": "https://code.knabel.dev/zirric-lang/zirric",
-		"git://code.knabel.dev/zirric-lang/zirric.git":     "https://code.knabel.dev/zirric-lang/zirric",
-		"https://code.knabel.dev/zirric-lang/zirric.git":   "https://code.knabel.dev/zirric-lang/zirric",
-		"https://code.knabel.dev/zirric-lang/zirric/":      "https://code.knabel.dev/zirric-lang/zirric",
-		"": "",
+		"git@github.com:zirric-lang/zirric.git":       "https://github.com/zirric-lang/zirric",
+		"ssh://git@github.com/zirric-lang/zirric.git": "https://github.com/zirric-lang/zirric",
+		"git://github.com/zirric-lang/zirric.git":     "https://github.com/zirric-lang/zirric",
+		"https://github.com/zirric-lang/zirric.git":   "https://github.com/zirric-lang/zirric",
+		"https://github.com/zirric-lang/zirric/":      "https://github.com/zirric-lang/zirric",
+		"":                                            "",
 	}
 	for input, want := range cases {
 		if got := normalizeGitURL(input); got != want {
@@ -162,10 +162,10 @@ func TestNormalizeGitURL(t *testing.T) {
 
 func TestPackageDataName(t *testing.T) {
 	cases := map[string]string{
-		"myapp":                              "Myapp",
-		"code.knabel.dev.example.my_app":     "MyApp",
-		"code.knabel.dev.zirric_lang.zirric": "Zirric",
-		"a.b.flow_node_graph":                "FlowNodeGraph",
+		"myapp":                          "Myapp",
+		"code.knabel.dev.example.my_app": "MyApp",
+		"github.com.zirric_lang.zirric":  "Zirric",
+		"a.b.flow_node_graph":            "FlowNodeGraph",
 	}
 	for input, want := range cases {
 		if got := packageDataName(input); got != want {

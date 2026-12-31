@@ -134,9 +134,9 @@ zirric ci forgejo                # .forgejo/workflows/zirric.yaml
 zirric ci github                 # .github/workflows/zirric.yaml
 ```
 
-The forge is named rather than detected, because a repository is often pushed to more than one. What actually differs is how an action hosted elsewhere is referenced: Forgejo resolves a fully qualified URL in `uses`, while GitHub accepts only `owner/repo`, so its workflow points at a mirror of the same action.
+The forge is named rather than detected, because a repository is often pushed to more than one. What actually differs is how an action hosted elsewhere is referenced: Forgejo resolves a fully qualified URL in `uses`, while GitHub accepts only `owner/repo`, so the two workflows name the same action differently.
 
-The step that installs Zirric on the runner is [`setup-action`](https://code.knabel.dev/zirric-lang/setup-action), which downloads a release, verifies its checksum and puts `zirric` on the `PATH`. Its own `with:` inputs — `zirric-version`, `zirric-version-file`, `prerelease`, `verify-checksum`, `zirric-path` — are documented in that repository; `--action` swaps in a fork or a pinned tag.
+The step that installs Zirric on the runner is [`setup-action`](https://github.com/zirric-lang/setup-action), which downloads a release, verifies its checksum and puts `zirric` on the `PATH`. Its own `with:` inputs — `zirric-version`, `zirric-version-file`, `prerelease`, `verify-checksum`, `zirric-path` — are documented in that repository; `--action` swaps in a fork or a pinned tag.
 
 | Flag        | Writes                        | Default                              |
 | ----------- | ----------------------------- | ------------------------------------ |
@@ -166,7 +166,7 @@ jobs:
       - uses: actions/checkout@v7
 
       - name: Setup Zirric
-        uses: https://code.knabel.dev/zirric-lang/setup-action@v1
+        uses: https://github.com/zirric-lang/setup-action@v1
 
       - name: Check formatting
         run: zirric fmt --check --diff

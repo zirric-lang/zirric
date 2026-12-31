@@ -1,7 +1,7 @@
 package analyzer
 
 import (
-	"code.knabel.dev/zirric-lang/zirric/pkg/ast"
+	"github.com/zirric-lang/zirric/pkg/ast"
 )
 
 // fits reports whether a value of type value may be used where target is expected.

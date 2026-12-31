@@ -6,11 +6,11 @@ import (
 	"path/filepath"
 	"testing"
 
-	"code.knabel.dev/zirric-lang/zirric/pkg/cavefile"
-	"code.knabel.dev/zirric-lang/zirric/pkg/orchestra"
 	"github.com/go-git/go-billy/v5/memfs"
 	"github.com/go-git/go-billy/v5/osfs"
 	billyutil "github.com/go-git/go-billy/v5/util"
+	"github.com/zirric-lang/zirric/pkg/cavefile"
+	"github.com/zirric-lang/zirric/pkg/orchestra"
 )
 
 // testdataCavefile is the content written into the in-memory projectFS as "Cavefile".
@@ -30,7 +30,7 @@ data Dependencies {
   @cave.Local("../some-local-package")
   helpers
 
-  @cave.Git("https://code.knabel.dev/zirric-lang/zirric")
+  @cave.Git("https://github.com/zirric-lang/zirric")
   @cave.Version("latest")
   zirric
 }
@@ -78,8 +78,8 @@ func TestParseFullCavefile(t *testing.T) {
 	if d, ok := byName["zirric"]; !ok {
 		t.Error("missing 'zirric' dependency")
 	} else {
-		if d.Source != "https://code.knabel.dev/zirric-lang/zirric" {
-			t.Errorf("zirric source = %q, want %q", d.Source, "https://code.knabel.dev/zirric-lang/zirric")
+		if d.Source != "https://github.com/zirric-lang/zirric" {
+			t.Errorf("zirric source = %q, want %q", d.Source, "https://github.com/zirric-lang/zirric")
 		}
 	}
 }
@@ -133,12 +133,12 @@ data Dependencies {
 }
 
 func TestParsePackageMetadata(t *testing.T) {
-	src := `mod code.knabel.dev.zirric_lang.zirric
+	src := `mod github.com.zirric_lang.zirric
 
 import cave
 
 @cave.Package()
-@cave.Git("https://code.knabel.dev/zirric-lang/zirric")
+@cave.Git("https://github.com/zirric-lang/zirric")
 @cave.Version("1.2.3")
 @cave.LanguageVersion("^0.1.0")
 @cave.Description("The package itself")
@@ -147,11 +147,11 @@ data Zirric {
 }
 `
 	cave, _ := parseCavefileInMem(t, src)
-	wantName := "code.knabel.dev.zirric_lang.zirric"
+	wantName := "github.com.zirric_lang.zirric"
 	if cave.Name != wantName {
 		t.Errorf("Name = %q, want %q", cave.Name, wantName)
 	}
-	wantSource := "https://code.knabel.dev/zirric-lang/zirric"
+	wantSource := "https://github.com/zirric-lang/zirric"
 	if cave.Source != wantSource {
 		t.Errorf("Source = %q, want %q", cave.Source, wantSource)
 	}
@@ -221,12 +221,12 @@ func TestParsePackageViaAlias(t *testing.T) {
 import x = cave
 
 @x.Package()
-@x.Git("https://code.knabel.dev/zirric-lang/zirric")
+@x.Git("https://github.com/zirric-lang/zirric")
 data Deps {
 }
 `
 	cave, _ := parseCavefileInMem(t, src)
-	wantSource := "https://code.knabel.dev/zirric-lang/zirric"
+	wantSource := "https://github.com/zirric-lang/zirric"
 	if cave.Source != wantSource {
 		t.Errorf("Source = %q, want %q", cave.Source, wantSource)
 	}

@@ -1,8 +1,8 @@
 package ast
 
 import (
-	"code.knabel.dev/zirric-lang/zirric/pkg/registry"
-	"code.knabel.dev/zirric-lang/zirric/pkg/token"
+	"github.com/zirric-lang/zirric/pkg/registry"
+	"github.com/zirric-lang/zirric/pkg/token"
 )
 
 type ModuleName StaticReference

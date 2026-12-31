@@ -36,4 +36,4 @@
 // There is no component type and no component attribute. By convention a component is a module with a `data` type for its state, a `new`, an `update`, a `view`, and a function per effect it starts. A parent keeps the component's state in its own model, forwards messages to its `update` and places its `view`, so a reader follows every message by reading the parent's `update`.
 //
 // [`tui.style`](/stdlib/tui/style) writes the escape sequences, [`tui.layout`](/stdlib/tui/layout) measures and arranges the strings, and [`terminal`](/stdlib/terminal) is the capability underneath. `run` fits each frame to the terminal's `Palette` on the way out, so a view never has to ask what the screen can show.
-mod code.knabel.dev.zirric_lang.zirric.tui
+mod github.com.zirric_lang.zirric.tui

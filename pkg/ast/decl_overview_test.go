@@ -3,7 +3,7 @@ package ast
 import (
 	"testing"
 
-	"code.knabel.dev/zirric-lang/zirric/pkg/token"
+	"github.com/zirric-lang/zirric/pkg/token"
 )
 
 func ident(name string) Identifier {

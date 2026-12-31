@@ -3,7 +3,7 @@ package lexer
 import (
 	"strings"
 
-	"code.knabel.dev/zirric-lang/zirric/pkg/token"
+	"github.com/zirric-lang/zirric/pkg/token"
 )
 
 func (l *Lexer) parseLeadingDecorations() []token.DecorativeToken {

@@ -7,4 +7,4 @@
 // Once a proposal is accepted, its implementation moves to the module it belongs in. Not every proposal is represented here, and some cannot be — a few need syntax Zirric does not have yet.
 //
 // `Proposal` links a declaration back to the proposal that describes it.
-mod code.knabel.dev.zirric_lang.zirric.future
+mod github.com.zirric_lang.zirric.future

@@ -9,17 +9,17 @@ import (
 	"sort"
 	"strings"
 
-	"code.knabel.dev/zirric-lang/zirric/pkg/ast"
-	"code.knabel.dev/zirric-lang/zirric/pkg/cavefile"
-	"code.knabel.dev/zirric-lang/zirric/pkg/codefmt"
-	"code.knabel.dev/zirric-lang/zirric/pkg/lexer"
-	"code.knabel.dev/zirric-lang/zirric/pkg/orchestra"
-	"code.knabel.dev/zirric-lang/zirric/pkg/parser"
-	"code.knabel.dev/zirric-lang/zirric/pkg/registry"
-	"code.knabel.dev/zirric-lang/zirric/pkg/registry/staticmodule"
 	"github.com/go-git/go-billy/v5"
 	billyutil "github.com/go-git/go-billy/v5/util"
 	"github.com/spf13/cobra"
+	"github.com/zirric-lang/zirric/pkg/ast"
+	"github.com/zirric-lang/zirric/pkg/cavefile"
+	"github.com/zirric-lang/zirric/pkg/codefmt"
+	"github.com/zirric-lang/zirric/pkg/lexer"
+	"github.com/zirric-lang/zirric/pkg/orchestra"
+	"github.com/zirric-lang/zirric/pkg/parser"
+	"github.com/zirric-lang/zirric/pkg/registry"
+	"github.com/zirric-lang/zirric/pkg/registry/staticmodule"
 )
 
 func init() {

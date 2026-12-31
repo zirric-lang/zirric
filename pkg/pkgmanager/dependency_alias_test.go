@@ -3,8 +3,8 @@ package pkgmanager
 import (
 	"testing"
 
-	"code.knabel.dev/zirric-lang/zirric/pkg/cavefile"
-	"code.knabel.dev/zirric-lang/zirric/pkg/registry"
+	"github.com/zirric-lang/zirric/pkg/cavefile"
+	"github.com/zirric-lang/zirric/pkg/registry"
 )
 
 type stubModule struct {

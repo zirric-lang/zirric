@@ -3,9 +3,9 @@ package vm_test
 import (
 	"testing"
 
-	"code.knabel.dev/zirric-lang/zirric/pkg/compiler"
-	"code.knabel.dev/zirric-lang/zirric/pkg/runtime"
-	"code.knabel.dev/zirric-lang/zirric/pkg/vm"
+	"github.com/zirric-lang/zirric/pkg/compiler"
+	"github.com/zirric-lang/zirric/pkg/runtime"
+	"github.com/zirric-lang/zirric/pkg/vm"
 )
 
 func compileFunction(t *testing.T, input string, name string) (*compiler.Bytecode, runtime.RuntimeValue) {

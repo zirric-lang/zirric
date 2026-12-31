@@ -7,10 +7,10 @@ import (
 	"slices"
 	"strings"
 
-	"code.knabel.dev/zirric-lang/zirric/pkg/cavefile"
-	"code.knabel.dev/zirric-lang/zirric/pkg/runtime"
 	"github.com/spf13/cobra"
 	"github.com/spf13/pflag"
+	"github.com/zirric-lang/zirric/pkg/cavefile"
+	"github.com/zirric-lang/zirric/pkg/runtime"
 )
 
 // runTaskAlongside runs the project task called name in addition to a built-in command's own work, returning nil when there is no such task or it was left unrun.

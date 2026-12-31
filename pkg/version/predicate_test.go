@@ -3,7 +3,7 @@ package version_test
 import (
 	"testing"
 
-	"code.knabel.dev/zirric-lang/zirric/pkg/version"
+	"github.com/zirric-lang/zirric/pkg/version"
 )
 
 func TestComparisonString(t *testing.T) {

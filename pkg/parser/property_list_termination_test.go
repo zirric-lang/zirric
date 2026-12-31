@@ -4,11 +4,11 @@ import (
 	"testing"
 	"time"
 
-	"code.knabel.dev/zirric-lang/zirric/pkg/ast"
-	"code.knabel.dev/zirric-lang/zirric/pkg/lexer"
-	"code.knabel.dev/zirric-lang/zirric/pkg/parser"
-	"code.knabel.dev/zirric-lang/zirric/pkg/registry"
-	"code.knabel.dev/zirric-lang/zirric/pkg/registry/staticmodule"
+	"github.com/zirric-lang/zirric/pkg/ast"
+	"github.com/zirric-lang/zirric/pkg/lexer"
+	"github.com/zirric-lang/zirric/pkg/parser"
+	"github.com/zirric-lang/zirric/pkg/registry"
+	"github.com/zirric-lang/zirric/pkg/registry/staticmodule"
 )
 
 // TestParsePropertyDeclarationListTerminatesOnMalformedField is a regression test for an infinite loop: Parser.expect() doesn't advance on a mismatch, so a malformed field used to make parsePropertyDeclarationList call parseDataDeclField on the same token forever.

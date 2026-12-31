@@ -3,9 +3,9 @@ package gitreg
 import (
 	"context"
 
-	"code.knabel.dev/zirric-lang/zirric/pkg/registry"
-	"code.knabel.dev/zirric-lang/zirric/pkg/version"
 	"github.com/go-git/go-git/v5/plumbing"
+	"github.com/zirric-lang/zirric/pkg/registry"
+	"github.com/zirric-lang/zirric/pkg/version"
 )
 
 type remoteGitPackage struct {

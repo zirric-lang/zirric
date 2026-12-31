@@ -8,9 +8,9 @@ import (
 	"fmt"
 	"sync"
 
-	"code.knabel.dev/zirric-lang/zirric/pkg/runtime"
-	"code.knabel.dev/zirric-lang/zirric/pkg/token"
-	"code.knabel.dev/zirric-lang/zirric/pkg/vm"
+	"github.com/zirric-lang/zirric/pkg/runtime"
+	"github.com/zirric-lang/zirric/pkg/token"
+	"github.com/zirric-lang/zirric/pkg/vm"
 )
 
 // errTerminated stops the program when the client ends the session.

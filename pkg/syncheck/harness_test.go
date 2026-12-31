@@ -4,7 +4,7 @@ import (
 	"strings"
 	"testing"
 
-	"code.knabel.dev/zirric-lang/zirric/pkg/syncheck"
+	"github.com/zirric-lang/zirric/pkg/syncheck"
 )
 
 func TestHarness(t *testing.T) {

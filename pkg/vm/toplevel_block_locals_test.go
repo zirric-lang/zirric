@@ -3,8 +3,8 @@ package vm_test
 import (
 	"testing"
 
-	"code.knabel.dev/zirric-lang/zirric/pkg/compiler"
-	"code.knabel.dev/zirric-lang/zirric/pkg/vm"
+	"github.com/zirric-lang/zirric/pkg/compiler"
+	"github.com/zirric-lang/zirric/pkg/vm"
 )
 
 // A binding declared inside a block at module scope lives in the top-level frame's locals.

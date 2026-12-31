@@ -9,10 +9,10 @@ description: Combining, annotating and unwrapping error values.
 import errors
 ```
 
-|            |                                                                                                                                                                                                                        |
-| ---------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Module** | `errors`                                                                                                                                                                                                               |
-| **Source** | [`errors/errors.zirr`](https://code.knabel.dev/zirric-lang/zirric/src/branch/main/errors/errors.zirr), [`errors/module-docs.zirr`](https://code.knabel.dev/zirric-lang/zirric/src/branch/main/errors/module-docs.zirr) |
+|            |                                                                                                                                                                                                  |
+| ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| **Module** | `errors`                                                                                                                                                                                         |
+| **Source** | [`errors/errors.zirr`](https://github.com/zirric-lang/zirric/blob/main/errors/errors.zirr), [`errors/module-docs.zirr`](https://github.com/zirric-lang/zirric/blob/main/errors/module-docs.zirr) |
 
 > What to do with the reason inside an `Err`.
 

@@ -3,9 +3,9 @@ package parser_test
 import (
 	"testing"
 
-	"code.knabel.dev/zirric-lang/zirric/pkg/parser"
-	"code.knabel.dev/zirric-lang/zirric/pkg/registry"
-	"code.knabel.dev/zirric-lang/zirric/pkg/registry/staticmodule"
+	"github.com/zirric-lang/zirric/pkg/parser"
+	"github.com/zirric-lang/zirric/pkg/registry"
+	"github.com/zirric-lang/zirric/pkg/registry/staticmodule"
 )
 
 func TestModuleParserParsesMultipleSources(t *testing.T) {

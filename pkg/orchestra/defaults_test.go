@@ -4,8 +4,8 @@ import (
 	"context"
 	"testing"
 
-	"code.knabel.dev/zirric-lang/zirric/pkg/orchestra"
-	"code.knabel.dev/zirric-lang/zirric/pkg/registry"
+	"github.com/zirric-lang/zirric/pkg/orchestra"
+	"github.com/zirric-lang/zirric/pkg/registry"
 )
 
 func TestDefaultStdlibProvider(t *testing.T) {

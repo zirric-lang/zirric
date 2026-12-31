@@ -17,4 +17,4 @@
 // ```
 //
 // See [`tests`](../index.md) for where a test module goes and how `zirric test` finds it.
-mod code.knabel.dev.zirric_lang.zirric.tests.assert
+mod github.com.zirric_lang.zirric.tests.assert

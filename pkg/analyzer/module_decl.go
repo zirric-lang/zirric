@@ -4,9 +4,9 @@ import (
 	"fmt"
 	"strings"
 
-	"code.knabel.dev/zirric-lang/zirric/pkg/ast"
-	"code.knabel.dev/zirric-lang/zirric/pkg/registry"
-	"code.knabel.dev/zirric-lang/zirric/pkg/resolver"
+	"github.com/zirric-lang/zirric/pkg/ast"
+	"github.com/zirric-lang/zirric/pkg/registry"
+	"github.com/zirric-lang/zirric/pkg/resolver"
 )
 
 // checkModuleDeclarations holds a module's files to the name their location implies: every file names the module, they all name the same one, and the name is the package base joined with the file's directory.

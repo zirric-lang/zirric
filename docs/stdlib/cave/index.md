@@ -9,10 +9,10 @@ description: The attributes a Cavefile uses to describe a package and declare it
 import cave
 ```
 
-|            |                                                                                                                                                                                                                    |
-| ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| **Module** | `cave`                                                                                                                                                                                                             |
-| **Source** | [`cave/manifest.zirr`](https://code.knabel.dev/zirric-lang/zirric/src/branch/main/cave/manifest.zirr), [`cave/module-docs.zirr`](https://code.knabel.dev/zirric-lang/zirric/src/branch/main/cave/module-docs.zirr) |
+|            |                                                                                                                                                                                              |
+| ---------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Module** | `cave`                                                                                                                                                                                       |
+| **Source** | [`cave/manifest.zirr`](https://github.com/zirric-lang/zirric/blob/main/cave/manifest.zirr), [`cave/module-docs.zirr`](https://github.com/zirric-lang/zirric/blob/main/cave/module-docs.zirr) |
 
 > The vocabulary of a `Cavefile`.
 

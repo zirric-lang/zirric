@@ -10,7 +10,7 @@ import (
 
 	"github.com/go-git/go-billy/v5/osfs"
 
-	"code.knabel.dev/zirric-lang/zirric/pkg/ast"
+	"github.com/zirric-lang/zirric/pkg/ast"
 )
 
 // processStart anchors monotonic readings.

@@ -6,10 +6,10 @@ tasks:
     cmds:
       - act -W .github/workflows/bats.yml
 
-  docs-netlify:
-    desc: Run docs-netlify workflow via act
+  docs-pages:
+    desc: Run docs-pages workflow via act
     cmds:
-      - act -W .github/workflows/docs-netlify.yml
+      - act -W .github/workflows/docs-pages.yml
 
   go:
     desc: Run Go workflow via act

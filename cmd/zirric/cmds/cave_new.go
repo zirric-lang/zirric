@@ -9,12 +9,12 @@ import (
 	"strings"
 
 	"charm.land/lipgloss/v2"
-	"code.knabel.dev/zirric-lang/zirric/pkg/orchestra"
-	"code.knabel.dev/zirric-lang/zirric/pkg/registry"
-	"code.knabel.dev/zirric-lang/zirric/pkg/toolchain"
 	"github.com/go-git/go-billy/v5"
 	git "github.com/go-git/go-git/v5"
 	"github.com/spf13/cobra"
+	"github.com/zirric-lang/zirric/pkg/orchestra"
+	"github.com/zirric-lang/zirric/pkg/registry"
+	"github.com/zirric-lang/zirric/pkg/toolchain"
 )
 
 type caveNewOptions struct {

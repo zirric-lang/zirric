@@ -8,12 +8,12 @@ import (
 	"path/filepath"
 	"strings"
 
-	"code.knabel.dev/zirric-lang/zirric/pkg/analyzer"
-	"code.knabel.dev/zirric-lang/zirric/pkg/diag"
-	"code.knabel.dev/zirric-lang/zirric/pkg/orchestra"
 	"github.com/go-git/go-billy/v5"
 	"github.com/go-git/go-billy/v5/osfs"
 	billyutil "github.com/go-git/go-billy/v5/util"
+	"github.com/zirric-lang/zirric/pkg/analyzer"
+	"github.com/zirric-lang/zirric/pkg/diag"
+	"github.com/zirric-lang/zirric/pkg/orchestra"
 )
 
 func newOrchestra(projectFS billy.Filesystem, packageName string) (*orchestra.Orchestra, error) {

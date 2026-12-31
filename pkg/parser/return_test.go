@@ -3,7 +3,7 @@ package parser_test
 import (
 	"testing"
 
-	"code.knabel.dev/zirric-lang/zirric/pkg/ast"
+	"github.com/zirric-lang/zirric/pkg/ast"
 )
 
 // A return value must share the line with its `return`: a newline or a comment makes the return bare.

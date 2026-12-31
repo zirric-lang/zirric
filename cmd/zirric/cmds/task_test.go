@@ -4,7 +4,7 @@ import (
 	"strings"
 	"testing"
 
-	"code.knabel.dev/zirric-lang/zirric/pkg/cavefile"
+	"github.com/zirric-lang/zirric/pkg/cavefile"
 )
 
 func TestPrintTasks(t *testing.T) {

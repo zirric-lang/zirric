@@ -13,10 +13,10 @@ import (
 	"strings"
 	"sync"
 
-	"code.knabel.dev/zirric-lang/zirric/pkg/compiler"
-	"code.knabel.dev/zirric-lang/zirric/pkg/orchestra"
-	"code.knabel.dev/zirric-lang/zirric/pkg/vm"
 	"github.com/google/go-dap"
+	"github.com/zirric-lang/zirric/pkg/compiler"
+	"github.com/zirric-lang/zirric/pkg/orchestra"
+	"github.com/zirric-lang/zirric/pkg/vm"
 )
 
 // Config is what a session needs from the command that serves it.

@@ -3,7 +3,7 @@ package parser_test
 import (
 	"testing"
 
-	"code.knabel.dev/zirric-lang/zirric/pkg/ast"
+	"github.com/zirric-lang/zirric/pkg/ast"
 )
 
 // TestTrailingCommaInArrayLiteral is a regression test: parsePrattExprArrayElements unconditionally parsed another element after each comma, so a trailing comma before `]` hit the closing bracket's unrecognized-prefix error and discarded the whole array expression (returned nil), not just a soft parse error.

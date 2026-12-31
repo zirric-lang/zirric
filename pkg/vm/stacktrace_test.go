@@ -5,8 +5,8 @@ import (
 	"strings"
 	"testing"
 
-	"code.knabel.dev/zirric-lang/zirric/pkg/compiler"
-	"code.knabel.dev/zirric-lang/zirric/pkg/vm"
+	"github.com/zirric-lang/zirric/pkg/compiler"
+	"github.com/zirric-lang/zirric/pkg/vm"
 )
 
 // runFailing compiles and runs a program expected to fail, returning the error.

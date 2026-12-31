@@ -40,4 +40,4 @@
 // ```
 //
 // A test takes no arguments and returns a `prelude.Result` — which the assertions above already are, so returning one is the whole body. `zirric test` exits non-zero when any of them is an `Err`.
-mod code.knabel.dev.zirric_lang.zirric.tests
+mod github.com.zirric_lang.zirric.tests

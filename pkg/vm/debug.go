@@ -1,9 +1,9 @@
 package vm
 
 import (
-	"code.knabel.dev/zirric-lang/zirric/pkg/debuginfo"
-	"code.knabel.dev/zirric-lang/zirric/pkg/runtime"
-	"code.knabel.dev/zirric-lang/zirric/pkg/token"
+	"github.com/zirric-lang/zirric/pkg/debuginfo"
+	"github.com/zirric-lang/zirric/pkg/runtime"
+	"github.com/zirric-lang/zirric/pkg/token"
 )
 
 // Debugger is consulted at every op.Debug, which only a program compiled for debugging contains.

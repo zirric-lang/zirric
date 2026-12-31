@@ -7,4 +7,4 @@
 // `seeded(n)` is the only source built here, and it produces the same sequence every run. The two drawing on the host live in `os`, which is where everything reaching the machine enters: `os.fastRandom()` is seeded from the clock, and `os.strongRandom()` is the host's cryptographic generator.
 //
 // `HasFastRandom` and `HasStrongRandom` are separate attributes so that code needing secrecy has to say so, and cannot be handed a seeded generator by mistake.
-mod code.knabel.dev.zirric_lang.zirric.random
+mod github.com.zirric_lang.zirric.random

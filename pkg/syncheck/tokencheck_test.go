@@ -3,7 +3,7 @@ package syncheck_test
 import (
 	"testing"
 
-	"code.knabel.dev/zirric-lang/zirric/pkg/syncheck"
+	"github.com/zirric-lang/zirric/pkg/syncheck"
 )
 
 func TestParsingAssertions(t *testing.T) {

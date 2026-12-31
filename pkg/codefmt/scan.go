@@ -3,10 +3,10 @@ package codefmt
 import (
 	"strings"
 
-	"code.knabel.dev/zirric-lang/zirric/pkg/lexer"
-	"code.knabel.dev/zirric-lang/zirric/pkg/registry"
-	"code.knabel.dev/zirric-lang/zirric/pkg/registry/staticmodule"
-	"code.knabel.dev/zirric-lang/zirric/pkg/token"
+	"github.com/zirric-lang/zirric/pkg/lexer"
+	"github.com/zirric-lang/zirric/pkg/registry"
+	"github.com/zirric-lang/zirric/pkg/registry/staticmodule"
+	"github.com/zirric-lang/zirric/pkg/token"
 )
 
 // Text is the verbatim source slice; tok.Literal is lossy, dropping string quotes and rewriting "=>" as "->".

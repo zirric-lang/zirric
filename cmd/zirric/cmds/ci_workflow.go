@@ -11,7 +11,7 @@ import (
 )
 
 // ciForge describes what differs between the forges: where the workflow is read from, and how an action outside the repository is named.
-// Forgejo resolves a fully qualified URL in `uses`, which is how it reaches an action hosted outside itself; GitHub accepts only owner/repo, so it needs the mirror.
+// Forgejo resolves a fully qualified URL in `uses`, which is how it reaches an action hosted outside itself; GitHub accepts only owner/repo.
 type ciForge struct {
 	name               string
 	aliases            []string
@@ -26,7 +26,7 @@ var (
 		aliases:            []string{"fj", "gitea"},
 		short:              "Create a Forgejo Actions workflow",
 		workflowPath:       ".forgejo/workflows/zirric.yaml",
-		defaultSetupAction: "https://code.knabel.dev/zirric-lang/setup-action@v1",
+		defaultSetupAction: "https://github.com/zirric-lang/setup-action@v1",
 	}
 	githubForge = ciForge{
 		name:               "github",

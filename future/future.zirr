@@ -1,4 +1,4 @@
-mod code.knabel.dev.zirric_lang.zirric.future
+mod github.com.zirric_lang.zirric.future
 
 // Links a declaration to the proposal that describes it.
 // Written on anything a proposal introduced, here or elsewhere, so a reader can find the design the declaration came from.

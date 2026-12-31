@@ -3,9 +3,9 @@ package compiler
 import (
 	"sort"
 
-	"code.knabel.dev/zirric-lang/zirric/pkg/ast"
-	"code.knabel.dev/zirric-lang/zirric/pkg/op"
-	"code.knabel.dev/zirric-lang/zirric/pkg/runtime"
+	"github.com/zirric-lang/zirric/pkg/ast"
+	"github.com/zirric-lang/zirric/pkg/op"
+	"github.com/zirric-lang/zirric/pkg/runtime"
 )
 
 // compileExprFunc compiles an anonymous function literal (ExprFunc) into either a plain Const (no captures) or a MakeClosure instruction.

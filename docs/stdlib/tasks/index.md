@@ -9,10 +9,10 @@ description: The attributes that turn a data declaration into a CLI task.
 import tasks
 ```
 
-|            |                                                                                                                                                                                                                        |
-| ---------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Module** | `tasks`                                                                                                                                                                                                                |
-| **Source** | [`tasks/manifest.zirr`](https://code.knabel.dev/zirric-lang/zirric/src/branch/main/tasks/manifest.zirr), [`tasks/module-docs.zirr`](https://code.knabel.dev/zirric-lang/zirric/src/branch/main/tasks/module-docs.zirr) |
+|            |                                                                                                                                                                                                  |
+| ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| **Module** | `tasks`                                                                                                                                                                                          |
+| **Source** | [`tasks/manifest.zirr`](https://github.com/zirric-lang/zirric/blob/main/tasks/manifest.zirr), [`tasks/module-docs.zirr`](https://github.com/zirric-lang/zirric/blob/main/tasks/module-docs.zirr) |
 
 > Declaring a subcommand, with typed flags and arguments.
 

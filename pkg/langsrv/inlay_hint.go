@@ -3,9 +3,9 @@ package langsrv
 import (
 	"slices"
 
-	"code.knabel.dev/zirric-lang/zirric/pkg/ast"
-	"code.knabel.dev/zirric-lang/zirric/pkg/registry"
 	"github.com/tliron/glsp"
+	"github.com/zirric-lang/zirric/pkg/ast"
+	"github.com/zirric-lang/zirric/pkg/registry"
 )
 
 // textDocumentInlayHint names the parameter or field each positional argument fills, and the return type of a call a `const` or `var` without a type hint holds.

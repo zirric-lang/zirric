@@ -9,10 +9,10 @@ description: Wall-clock and monotonic time, as values a test can replace.
 import clock
 ```
 
-|            |                                                                                                                                                                                                                  |
-| ---------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Module** | `clock`                                                                                                                                                                                                          |
-| **Source** | [`clock/clock.zirr`](https://code.knabel.dev/zirric-lang/zirric/src/branch/main/clock/clock.zirr), [`clock/module-docs.zirr`](https://code.knabel.dev/zirric-lang/zirric/src/branch/main/clock/module-docs.zirr) |
+|            |                                                                                                                                                                                            |
+| ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| **Module** | `clock`                                                                                                                                                                                    |
+| **Source** | [`clock/clock.zirr`](https://github.com/zirric-lang/zirric/blob/main/clock/clock.zirr), [`clock/module-docs.zirr`](https://github.com/zirric-lang/zirric/blob/main/clock/module-docs.zirr) |
 
 > Two kinds of clock, deliberately kept apart.
 

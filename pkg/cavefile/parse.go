@@ -3,9 +3,9 @@ package cavefile
 import (
 	"path/filepath"
 
-	"code.knabel.dev/zirric-lang/zirric/pkg/ast"
-	"code.knabel.dev/zirric-lang/zirric/pkg/registry"
-	"code.knabel.dev/zirric-lang/zirric/pkg/version"
+	"github.com/zirric-lang/zirric/pkg/ast"
+	"github.com/zirric-lang/zirric/pkg/registry"
+	"github.com/zirric-lang/zirric/pkg/version"
 )
 
 // Parse extracts Cavefile information from a parsed (and analyzed) Zirric module.

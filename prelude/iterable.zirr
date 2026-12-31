@@ -1,4 +1,4 @@
-mod code.knabel.dev.zirric_lang.zirric.prelude
+mod github.com.zirric_lang.zirric.prelude
 
 // The integers from start up to but excluding end, written `[start, end)`.
 // `Range(0, 3)` iterates 0, 1, 2. This is the form to reach for by default: it counts `end - start` values, so it pairs with a length.

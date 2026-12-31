@@ -7,8 +7,8 @@ import (
 	"strings"
 	"unicode"
 
-	"code.knabel.dev/zirric-lang/zirric/pkg/runtime"
-	"code.knabel.dev/zirric-lang/zirric/pkg/vm"
+	"github.com/zirric-lang/zirric/pkg/runtime"
+	"github.com/zirric-lang/zirric/pkg/vm"
 )
 
 // expr is an expression a debugger evaluates against a paused frame: a breakpoint's condition, a log message's placeholder, or what a client asks to evaluate.

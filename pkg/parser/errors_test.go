@@ -4,8 +4,8 @@ import (
 	"errors"
 	"testing"
 
-	"code.knabel.dev/zirric-lang/zirric/pkg/parser"
-	"code.knabel.dev/zirric-lang/zirric/pkg/token"
+	"github.com/zirric-lang/zirric/pkg/parser"
+	"github.com/zirric-lang/zirric/pkg/token"
 )
 
 func TestParseErrorsReachTheIndividualErrors(t *testing.T) {

@@ -3,9 +3,9 @@ package lexer_test
 import (
 	"testing"
 
-	"code.knabel.dev/zirric-lang/zirric/pkg/lexer"
-	"code.knabel.dev/zirric-lang/zirric/pkg/registry/staticmodule"
-	"code.knabel.dev/zirric-lang/zirric/pkg/token"
+	"github.com/zirric-lang/zirric/pkg/lexer"
+	"github.com/zirric-lang/zirric/pkg/registry/staticmodule"
+	"github.com/zirric-lang/zirric/pkg/token"
 )
 
 // TestStringLiteralSpansItsInterpolations checks that the quote ending a literal is the one outside every `\( … )`, which is what a nested literal depends on.

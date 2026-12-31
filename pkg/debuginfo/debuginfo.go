@@ -7,8 +7,8 @@ import (
 	"reflect"
 	"sort"
 
-	"code.knabel.dev/zirric-lang/zirric/pkg/op"
-	"code.knabel.dev/zirric-lang/zirric/pkg/token"
+	"github.com/zirric-lang/zirric/pkg/op"
+	"github.com/zirric-lang/zirric/pkg/token"
 )
 
 // Table holds, for each stream of instructions, where each of them came from.

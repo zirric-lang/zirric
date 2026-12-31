@@ -3,9 +3,9 @@ package langsrv
 import (
 	"testing"
 
-	"code.knabel.dev/zirric-lang/zirric/pkg/registry"
 	"github.com/go-git/go-billy/v5/memfs"
 	protocol "github.com/tliron/glsp/protocol_3_16"
+	"github.com/zirric-lang/zirric/pkg/registry"
 )
 
 func parseModuleForTest(t *testing.T, src string) (*zirricLangserver, string) {

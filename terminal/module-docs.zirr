@@ -21,4 +21,4 @@
 // Following [ZE-025](/proposals/ZE-025-routines-and-channels), the module decides where a routine gives way, not the value behind it. `next` and `write` are switch points whatever terminal they are given, so a scripted terminal interleaves at the same points the real one does.
 //
 // This module is the vocabulary. Running an interactive program on top of it is what [`tui`](/stdlib/tui) is for.
-mod code.knabel.dev.zirric_lang.zirric.terminal
+mod github.com.zirric_lang.zirric.terminal

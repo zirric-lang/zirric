@@ -1,4 +1,4 @@
-mod code.knabel.dev.zirric_lang.zirric.options
+mod github.com.zirric_lang.zirric.options
 
 // Normalizes o to Option: None stays None, an existing Some stays as it is, and any other value is lifted into Some(o).
 fn from(o) -> Option {

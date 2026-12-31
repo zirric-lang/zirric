@@ -3,9 +3,9 @@ package debuginfo_test
 import (
 	"testing"
 
-	"code.knabel.dev/zirric-lang/zirric/pkg/debuginfo"
-	"code.knabel.dev/zirric-lang/zirric/pkg/op"
-	"code.knabel.dev/zirric-lang/zirric/pkg/token"
+	"github.com/zirric-lang/zirric/pkg/debuginfo"
+	"github.com/zirric-lang/zirric/pkg/op"
+	"github.com/zirric-lang/zirric/pkg/token"
 )
 
 func TestLookupFindsTheInstructionCoveringAnIP(t *testing.T) {

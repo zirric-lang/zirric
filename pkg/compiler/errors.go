@@ -4,8 +4,8 @@ import (
 	"fmt"
 	"strings"
 
-	"code.knabel.dev/zirric-lang/zirric/pkg/ast"
-	"code.knabel.dev/zirric-lang/zirric/pkg/token"
+	"github.com/zirric-lang/zirric/pkg/ast"
+	"github.com/zirric-lang/zirric/pkg/token"
 )
 
 // CompileError reports a problem with a declaration or expression, anchored to the node it came from.

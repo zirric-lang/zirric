@@ -1,4 +1,4 @@
-mod code.knabel.dev.zirric_lang.zirric.os
+mod github.com.zirric_lang.zirric.os
 
 import io
 import fs

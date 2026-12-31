@@ -1,23 +1,23 @@
 ---
 title: Package manifest
-description: Cavefile for code.knabel.dev.zirric_lang.zirric
+description: Cavefile for github.com.zirric_lang.zirric
 ---
 
-# Package `code.knabel.dev.zirric_lang.zirric`
+# Package `github.com.zirric_lang.zirric`
 
-|              |                                                                                          |
-| ------------ | ---------------------------------------------------------------------------------------- |
-| **Package**  | `code.knabel.dev.zirric_lang.zirric`                                                     |
-| **Source**   | [https://code.knabel.dev/zirric-lang/zirric](https://code.knabel.dev/zirric-lang/zirric) |
-| **Manifest** | [`Cavefile`](https://code.knabel.dev/zirric-lang/zirric/src/branch/main/Cavefile)        |
+|              |                                                                                |
+| ------------ | ------------------------------------------------------------------------------ |
+| **Package**  | `github.com.zirric_lang.zirric`                                                |
+| **Source**   | [https://github.com/zirric-lang/zirric](https://github.com/zirric-lang/zirric) |
+| **Manifest** | [`Cavefile`](https://github.com/zirric-lang/zirric/blob/main/Cavefile)         |
 
 ## Dependencies
 
 What this package imports from outside itself. Each is reached by the name in the first column.
 
-| Dependency                           | Kind | Source                                                                                   | Version  | Description |
-| ------------------------------------ | ---- | ---------------------------------------------------------------------------------------- | -------- | ----------- |
-| `code.knabel.dev.zirric_lang.zirric` | git  | [https://code.knabel.dev/zirric-lang/zirric](https://code.knabel.dev/zirric-lang/zirric) | `latest` |             |
+| Dependency                      | Kind | Source                                                                         | Version  | Description |
+| ------------------------------- | ---- | ------------------------------------------------------------------------------ | -------- | ----------- |
+| `github.com.zirric_lang.zirric` | git  | [https://github.com/zirric-lang/zirric](https://github.com/zirric-lang/zirric) | `latest` |             |
 
 ## Tasks
 
@@ -33,7 +33,7 @@ zirric task docs [--out <String>] [--source <String>]
 
 Write one Markdown page per standard library module
 
-Runs [`_tasks/docs/docs.zirr`](https://code.knabel.dev/zirric-lang/zirric/src/branch/main/_tasks/docs/docs.zirr).
+Runs [`_tasks/docs/docs.zirr`](https://github.com/zirric-lang/zirric/blob/main/_tasks/docs/docs.zirr).
 
 #### Flags
 
@@ -50,7 +50,7 @@ zirric task manifest [--out <String>] [--source <String>]
 
 Write the package's dependencies and tasks as a Markdown page
 
-Runs [`_tasks/manifest/manifest.zirr`](https://code.knabel.dev/zirric-lang/zirric/src/branch/main/_tasks/manifest/manifest.zirr).
+Runs [`_tasks/manifest/manifest.zirr`](https://github.com/zirric-lang/zirric/blob/main/_tasks/manifest/manifest.zirr).
 
 #### Flags
 

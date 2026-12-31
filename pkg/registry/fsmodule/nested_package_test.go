@@ -3,10 +3,10 @@ package fsmodule_test
 import (
 	"testing"
 
-	"code.knabel.dev/zirric-lang/zirric/pkg/registry"
-	"code.knabel.dev/zirric-lang/zirric/pkg/registry/fsmodule"
 	"github.com/go-git/go-billy/v5/memfs"
 	billyutil "github.com/go-git/go-billy/v5/util"
+	"github.com/zirric-lang/zirric/pkg/registry"
+	"github.com/zirric-lang/zirric/pkg/registry/fsmodule"
 )
 
 func TestDiscoverModulesSkipsNestedProjects(t *testing.T) {

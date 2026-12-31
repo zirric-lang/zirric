@@ -1,6 +1,6 @@
 package staticmodule
 
-import "code.knabel.dev/zirric-lang/zirric/pkg/registry"
+import "github.com/zirric-lang/zirric/pkg/registry"
 
 type (
 	StaticModule struct {

@@ -5,10 +5,10 @@ import (
 	"fmt"
 	"strconv"
 
-	"code.knabel.dev/zirric-lang/zirric/pkg/cavefile"
-	"code.knabel.dev/zirric-lang/zirric/pkg/runtime"
 	"github.com/spf13/cobra"
 	"github.com/spf13/pflag"
+	"github.com/zirric-lang/zirric/pkg/cavefile"
+	"github.com/zirric-lang/zirric/pkg/runtime"
 )
 
 // registerTaskCommands registers a cobra.Command per declared task under `task`, and again at the top level when nothing built in already answers to that name.

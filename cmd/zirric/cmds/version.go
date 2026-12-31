@@ -3,8 +3,8 @@ package cmds
 import (
 	"fmt"
 
-	"code.knabel.dev/zirric-lang/zirric/pkg/toolchain"
 	"github.com/spf13/cobra"
+	"github.com/zirric-lang/zirric/pkg/toolchain"
 )
 
 func init() {

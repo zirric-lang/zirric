@@ -9,10 +9,10 @@ description: Building, slicing and searching Binary values.
 import bytes
 ```
 
-|            |                                                                                                                                                                                                                  |
-| ---------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Module** | `bytes`                                                                                                                                                                                                          |
-| **Source** | [`bytes/bytes.zirr`](https://code.knabel.dev/zirric-lang/zirric/src/branch/main/bytes/bytes.zirr), [`bytes/module-docs.zirr`](https://code.knabel.dev/zirric-lang/zirric/src/branch/main/bytes/module-docs.zirr) |
+|            |                                                                                                                                                                                            |
+| ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| **Module** | `bytes`                                                                                                                                                                                    |
+| **Source** | [`bytes/bytes.zirr`](https://github.com/zirric-lang/zirric/blob/main/bytes/bytes.zirr), [`bytes/module-docs.zirr`](https://github.com/zirric-lang/zirric/blob/main/bytes/module-docs.zirr) |
 
 > Raw byte sequences and the conversions into them.
 

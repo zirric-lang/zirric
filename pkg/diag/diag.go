@@ -10,7 +10,7 @@ import (
 	"fmt"
 	"strings"
 
-	"code.knabel.dev/zirric-lang/zirric/pkg/token"
+	"github.com/zirric-lang/zirric/pkg/token"
 )
 
 // Positioned is implemented by errors that know where they came from.

@@ -3,7 +3,7 @@ package ast
 import (
 	"fmt"
 
-	"code.knabel.dev/zirric-lang/zirric/pkg/token"
+	"github.com/zirric-lang/zirric/pkg/token"
 )
 
 // TypeExprDict represents a dict type expression: [KeyType: ValueType].

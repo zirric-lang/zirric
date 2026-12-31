@@ -9,10 +9,10 @@ description: Discovering tests by reflection and running them.
 import tests.runner
 ```
 
-|            |                                                                                                                                                                                                                                                |
-| ---------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Module** | `tests.runner`                                                                                                                                                                                                                                 |
-| **Source** | [`tests/runner/module-docs.zirr`](https://code.knabel.dev/zirric-lang/zirric/src/branch/main/tests/runner/module-docs.zirr), [`tests/runner/runner.zirr`](https://code.knabel.dev/zirric-lang/zirric/src/branch/main/tests/runner/runner.zirr) |
+|            |                                                                                                                                                                                                                          |
+| ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| **Module** | `tests.runner`                                                                                                                                                                                                           |
+| **Source** | [`tests/runner/module-docs.zirr`](https://github.com/zirric-lang/zirric/blob/main/tests/runner/module-docs.zirr), [`tests/runner/runner.zirr`](https://github.com/zirric-lang/zirric/blob/main/tests/runner/runner.zirr) |
 
 > Finding the tests, then executing them.
 

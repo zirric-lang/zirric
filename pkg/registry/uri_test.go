@@ -10,18 +10,18 @@ func TestCanonicalizeModuleSource(t *testing.T) {
 	}{
 		{
 			name:   "https with git suffix",
-			source: "https://code.knabel.dev/zirric-lang/zirric.git",
-			want:   "code.knabel.dev.zirric_lang.zirric",
+			source: "https://github.com/zirric-lang/zirric.git",
+			want:   "github.com.zirric_lang.zirric",
 		},
 		{
 			name:   "https with trailing slash",
-			source: "https://code.knabel.dev/zirric-lang/zirric/",
-			want:   "code.knabel.dev.zirric_lang.zirric",
+			source: "https://github.com/zirric-lang/zirric/",
+			want:   "github.com.zirric_lang.zirric",
 		},
 		{
 			name:   "already normalized",
-			source: "code.knabel.dev/zirric-lang/zirric",
-			want:   "code.knabel.dev.zirric_lang.zirric",
+			source: "github.com/zirric-lang/zirric",
+			want:   "github.com.zirric_lang.zirric",
 		},
 	}
 
@@ -44,21 +44,21 @@ func TestJoinModuleURI(t *testing.T) {
 	}{
 		{
 			name:       "nested module path",
-			base:       "code.knabel.dev.zirric_lang.zirric",
+			base:       "github.com.zirric_lang.zirric",
 			modulePath: "future/reflect",
-			want:       "code.knabel.dev.zirric_lang.zirric.future.reflect",
+			want:       "github.com.zirric_lang.zirric.future.reflect",
 		},
 		{
 			name:       "single segment",
-			base:       "code.knabel.dev.zirric_lang.zirric",
+			base:       "github.com.zirric_lang.zirric",
 			modulePath: "future",
-			want:       "code.knabel.dev.zirric_lang.zirric.future",
+			want:       "github.com.zirric_lang.zirric.future",
 		},
 		{
 			name:       "empty module path",
-			base:       "code.knabel.dev.zirric_lang.zirric",
+			base:       "github.com.zirric_lang.zirric",
 			modulePath: "",
-			want:       "code.knabel.dev.zirric_lang.zirric",
+			want:       "github.com.zirric_lang.zirric",
 		},
 	}
 

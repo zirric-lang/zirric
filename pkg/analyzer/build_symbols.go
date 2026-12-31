@@ -1,6 +1,6 @@
 package analyzer
 
-import "code.knabel.dev/zirric-lang/zirric/pkg/ast"
+import "github.com/zirric-lang/zirric/pkg/ast"
 
 func (a *Analyzer) buildSymbolTables(module *ast.ContextModule) {
 	if module == nil || module.Decls == nil {

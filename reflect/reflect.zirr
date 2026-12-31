@@ -1,6 +1,6 @@
-mod code.knabel.dev.zirric_lang.zirric.reflect
+mod github.com.zirric_lang.zirric.reflect
 
-// The canonical name of a module, e.g. "code.knabel.dev.zirric_lang.zirric.arrays".
+// The canonical name of a module, e.g. "github.com.zirric_lang.zirric.arrays".
 extern fn moduleName(m: AnyModule) -> String
 
 // Every public member of m, ordered by name.

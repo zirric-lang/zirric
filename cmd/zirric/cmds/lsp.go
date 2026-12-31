@@ -3,7 +3,7 @@ package cmds
 import (
 	"github.com/spf13/cobra"
 
-	"code.knabel.dev/zirric-lang/zirric/pkg/langsrv"
+	"github.com/zirric-lang/zirric/pkg/langsrv"
 )
 
 func init() {

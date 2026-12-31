@@ -1,9 +1,9 @@
 package langsrv
 
 import (
-	"code.knabel.dev/zirric-lang/zirric/pkg/ast"
-	"code.knabel.dev/zirric-lang/zirric/pkg/registry"
 	protocol "github.com/tliron/glsp/protocol_3_16"
+	"github.com/zirric-lang/zirric/pkg/ast"
+	"github.com/zirric-lang/zirric/pkg/registry"
 )
 
 // dotChainContext extracts the full dot-separated chain of identifiers before the cursor position. For text like "example.person.name.le" with cursor after "le", it returns segments=["example", "person", "name"], afterDot is the position just after the last '.', and ok=true.

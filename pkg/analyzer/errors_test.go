@@ -5,8 +5,8 @@ import (
 	"strings"
 	"testing"
 
-	"code.knabel.dev/zirric-lang/zirric/pkg/analyzer"
-	"code.knabel.dev/zirric-lang/zirric/pkg/token"
+	"github.com/zirric-lang/zirric/pkg/analyzer"
+	"github.com/zirric-lang/zirric/pkg/token"
 )
 
 func TestAnalysisErrorsReachTheIndividualErrors(t *testing.T) {

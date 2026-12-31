@@ -3,8 +3,8 @@ package runtime
 import (
 	"strings"
 
-	"code.knabel.dev/zirric-lang/zirric/pkg/ast"
-	"code.knabel.dev/zirric-lang/zirric/pkg/cavefile"
+	"github.com/zirric-lang/zirric/pkg/ast"
+	"github.com/zirric-lang/zirric/pkg/cavefile"
 )
 
 // BindContext provides cross-module symbol resolution during extern plugin binding.

@@ -3,7 +3,7 @@ package cavefile
 import (
 	"fmt"
 
-	"code.knabel.dev/zirric-lang/zirric/pkg/version"
+	"github.com/zirric-lang/zirric/pkg/version"
 )
 
 // LanguageVersionError reports that the running Zirric does not satisfy a @cave.LanguageVersion.

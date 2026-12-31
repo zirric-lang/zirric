@@ -3,7 +3,7 @@ package ast
 import (
 	"strings"
 
-	"code.knabel.dev/zirric-lang/zirric/pkg/token"
+	"github.com/zirric-lang/zirric/pkg/token"
 )
 
 // Represents a static reference or a fully qualified Identifier.

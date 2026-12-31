@@ -7,4 +7,4 @@
 // Because it is a value, it can be swapped. `memory()` returns an empty in-memory filesystem that touches no disk and needs no cleaning up; `os.fs()` returns the real one. Code that accepts a `FileSystem` — or requires `HasFileSystem` — works with either.
 //
 // Everything that can fail returns a `prelude.Result` rather than stopping the program.
-mod code.knabel.dev.zirric_lang.zirric.fs
+mod github.com.zirric_lang.zirric.fs

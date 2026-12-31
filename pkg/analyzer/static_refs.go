@@ -4,9 +4,9 @@ import (
 	"context"
 	"errors"
 
-	"code.knabel.dev/zirric-lang/zirric/pkg/ast"
-	"code.knabel.dev/zirric-lang/zirric/pkg/pkgmanager"
-	"code.knabel.dev/zirric-lang/zirric/pkg/token"
+	"github.com/zirric-lang/zirric/pkg/ast"
+	"github.com/zirric-lang/zirric/pkg/pkgmanager"
+	"github.com/zirric-lang/zirric/pkg/token"
 )
 
 func (a *Analyzer) validateStaticRefs(module *ast.ContextModule) []AnalysisError {

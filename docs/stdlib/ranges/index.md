@@ -9,10 +9,10 @@ description: Comparing, intersecting and merging the three range types.
 import ranges
 ```
 
-|            |                                                                                                                                                                                                                        |
-| ---------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Module** | `ranges`                                                                                                                                                                                                               |
-| **Source** | [`ranges/module-docs.zirr`](https://code.knabel.dev/zirric-lang/zirric/src/branch/main/ranges/module-docs.zirr), [`ranges/ranges.zirr`](https://code.knabel.dev/zirric-lang/zirric/src/branch/main/ranges/ranges.zirr) |
+|            |                                                                                                                                                                                                  |
+| ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| **Module** | `ranges`                                                                                                                                                                                         |
+| **Source** | [`ranges/module-docs.zirr`](https://github.com/zirric-lang/zirric/blob/main/ranges/module-docs.zirr), [`ranges/ranges.zirr`](https://github.com/zirric-lang/zirric/blob/main/ranges/ranges.zirr) |
 
 > Set operations over `Range`, `ClosedRange` and `OpenRange`.
 

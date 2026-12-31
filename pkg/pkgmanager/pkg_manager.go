@@ -4,11 +4,11 @@ import (
 	"context"
 	"fmt"
 
-	"code.knabel.dev/zirric-lang/zirric/pkg/cavefile"
-	"code.knabel.dev/zirric-lang/zirric/pkg/registry"
-	"code.knabel.dev/zirric-lang/zirric/pkg/registry/gitreg"
-	"code.knabel.dev/zirric-lang/zirric/pkg/toolchain"
 	"github.com/go-git/go-billy/v5"
+	"github.com/zirric-lang/zirric/pkg/cavefile"
+	"github.com/zirric-lang/zirric/pkg/registry"
+	"github.com/zirric-lang/zirric/pkg/registry/gitreg"
+	"github.com/zirric-lang/zirric/pkg/toolchain"
 )
 
 type PackageManager struct {

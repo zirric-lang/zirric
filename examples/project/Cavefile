@@ -1,4 +1,4 @@
-mod code.knabel.dev.zirric_lang.example
+mod github.com.zirric_lang.example
 
 import cave
 import tasks
@@ -15,7 +15,7 @@ data Dependencies {
 	@cave.Local("../some-local-package")
 	helpers // importable as helpers
 
-	@cave.Git("https://code.knabel.dev/zirric-lang/zirric")
+	@cave.Git("https://github.com/zirric-lang/zirric")
 	@cave.Version("latest")
 	zirric // importable as zirric
 }

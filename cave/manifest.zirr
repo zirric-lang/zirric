@@ -1,4 +1,4 @@
-mod code.knabel.dev.zirric_lang.zirric.cave
+mod github.com.zirric_lang.zirric.cave
 
 // Marks the current data structure as the package manifest.
 // Its attributes describe the package itself, its fields declare the dependencies.

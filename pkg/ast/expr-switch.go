@@ -4,7 +4,7 @@ import (
 	"bytes"
 	"fmt"
 
-	"code.knabel.dev/zirric-lang/zirric/pkg/token"
+	"github.com/zirric-lang/zirric/pkg/token"
 )
 
 // SwitchCaseKind identifies the pattern kind in a switch case arm.

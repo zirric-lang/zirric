@@ -1,6 +1,6 @@
 package ast
 
-import "code.knabel.dev/zirric-lang/zirric/pkg/token"
+import "github.com/zirric-lang/zirric/pkg/token"
 
 type Node interface {
 	TokenLiteral() token.Token

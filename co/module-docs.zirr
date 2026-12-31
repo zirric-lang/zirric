@@ -11,4 +11,4 @@
 // `Timer` is a capability, passed in like `fs.FileSystem` is. `immediateTimer` fires before a spawned body ever runs and `neverTimer` never fires, so a timeout is tested in both directions without waiting for either.
 //
 // `cancel` stops a routine at the switch point it is parked on, and returns at once. What it cannot take back is a call already handed to the operating system: a write in flight reaches the file or the terminal, possibly after `scope` has returned. A read is different, because bytes cannot be asked for twice — a host stream owns its reads, so a routine cancelled while waiting for input leaves the bytes behind for whoever reads next rather than discarding them.
-mod code.knabel.dev.zirric_lang.zirric.co
+mod github.com.zirric_lang.zirric.co

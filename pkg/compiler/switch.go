@@ -3,8 +3,8 @@ package compiler
 import (
 	"context"
 
-	"code.knabel.dev/zirric-lang/zirric/pkg/ast"
-	"code.knabel.dev/zirric-lang/zirric/pkg/op"
+	"github.com/zirric-lang/zirric/pkg/ast"
+	"github.com/zirric-lang/zirric/pkg/op"
 )
 
 func (c *Compiler) compileExprIs(node ast.ExprIs) error {

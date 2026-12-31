@@ -5,7 +5,7 @@ import (
 	"strings"
 	"testing"
 
-	"code.knabel.dev/zirric-lang/zirric/pkg/runtime"
+	"github.com/zirric-lang/zirric/pkg/runtime"
 )
 
 func testScope(name string) (runtime.RuntimeValue, error) {

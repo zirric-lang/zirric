@@ -1,4 +1,4 @@
-mod code.knabel.dev.zirric_lang.zirric.terminal
+mod github.com.zirric_lang.zirric.terminal
 
 // Provides a terminal, so that code can require one instead of reaching for os directly.
 attr HasTerminal {

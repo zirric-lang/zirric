@@ -4,8 +4,8 @@ import (
 	"strings"
 	"testing"
 
-	"code.knabel.dev/zirric-lang/zirric/pkg/toolchain"
 	mv "github.com/metal-stack/v"
+	"github.com/zirric-lang/zirric/pkg/toolchain"
 )
 
 // A plain `go build` stamps no version, so the running test binary reports none and describes itself as a development build.

@@ -1,4 +1,4 @@
-mod code.knabel.dev.zirric_lang.zirric.math._t
+mod github.com.zirric_lang.zirric.math._t
 
 import tests { Test }
 import tests.assert

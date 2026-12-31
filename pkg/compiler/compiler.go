@@ -8,15 +8,15 @@ import (
 	"sort"
 	"strings"
 
-	"code.knabel.dev/zirric-lang/zirric/pkg/analyzer"
-	"code.knabel.dev/zirric-lang/zirric/pkg/ast"
-	"code.knabel.dev/zirric-lang/zirric/pkg/cavefile"
-	"code.knabel.dev/zirric-lang/zirric/pkg/debuginfo"
-	"code.knabel.dev/zirric-lang/zirric/pkg/op"
-	"code.knabel.dev/zirric-lang/zirric/pkg/registry"
-	"code.knabel.dev/zirric-lang/zirric/pkg/resolver"
-	"code.knabel.dev/zirric-lang/zirric/pkg/runtime"
-	"code.knabel.dev/zirric-lang/zirric/pkg/token"
+	"github.com/zirric-lang/zirric/pkg/analyzer"
+	"github.com/zirric-lang/zirric/pkg/ast"
+	"github.com/zirric-lang/zirric/pkg/cavefile"
+	"github.com/zirric-lang/zirric/pkg/debuginfo"
+	"github.com/zirric-lang/zirric/pkg/op"
+	"github.com/zirric-lang/zirric/pkg/registry"
+	"github.com/zirric-lang/zirric/pkg/resolver"
+	"github.com/zirric-lang/zirric/pkg/runtime"
+	"github.com/zirric-lang/zirric/pkg/token"
 )
 
 const (
@@ -3063,7 +3063,7 @@ func (c *Compiler) ResolveModuleSymbol(moduleName string, symbolName string) *as
 	if c.resolver == nil {
 		return nil
 	}
-	// A URI matching outright is the module meant; the suffix is only for one carried under a package name, e.g. code.knabel.dev...zirric.prelude.
+	// A URI matching outright is the module meant; the suffix is only for one carried under a package name, e.g. github.com...zirric.prelude.
 	// Both are searched in a fixed order, because more than one module can end in the same name — future.prelude ends in .prelude too — and every module's table carries prelude's own members as imports, so whichever answered first used to decide which Printable an extern was bound to.
 	candidates := make([]registry.LogicalURI, 0, len(c.moduleGlobals))
 	for uri := range c.moduleGlobals {

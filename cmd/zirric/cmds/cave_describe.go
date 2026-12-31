@@ -6,9 +6,9 @@ import (
 	"io"
 	"strings"
 
-	"code.knabel.dev/zirric-lang/zirric/pkg/cavefile"
 	"github.com/goccy/go-yaml"
 	"github.com/spf13/cobra"
+	"github.com/zirric-lang/zirric/pkg/cavefile"
 )
 
 var cavefileOutputFormat string

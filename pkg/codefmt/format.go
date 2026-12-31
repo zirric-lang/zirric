@@ -7,7 +7,7 @@ import (
 	"fmt"
 	"strings"
 
-	"code.knabel.dev/zirric-lang/zirric/pkg/token"
+	"github.com/zirric-lang/zirric/pkg/token"
 )
 
 // UnformattableError reports source that cannot be formatted without risking a change in meaning.

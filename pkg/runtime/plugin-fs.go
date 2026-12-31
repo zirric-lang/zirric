@@ -5,9 +5,9 @@ import (
 	"io"
 	"os"
 
-	"code.knabel.dev/zirric-lang/zirric/pkg/ast"
 	"github.com/go-git/go-billy/v5"
 	"github.com/go-git/go-billy/v5/memfs"
+	"github.com/zirric-lang/zirric/pkg/ast"
 )
 
 var _ ExternPlugin = &FSPlugin{}

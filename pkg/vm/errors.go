@@ -3,8 +3,8 @@ package vm
 import (
 	"fmt"
 
-	"code.knabel.dev/zirric-lang/zirric/pkg/op"
-	"code.knabel.dev/zirric-lang/zirric/pkg/runtime"
+	"github.com/zirric-lang/zirric/pkg/op"
+	"github.com/zirric-lang/zirric/pkg/runtime"
 )
 
 // errWrongType reports a value an instruction cannot work with.

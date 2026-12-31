@@ -25,7 +25,7 @@ The whole toolchain is one binary. The compiler, language server, formatter, and
 ## Continuous integration
 
 - [Continuous Integration](/tooling/zirric-cli#continuous-integration) — `zirric ci`, and the workflows it writes.
-- [Setup Action](https://code.knabel.dev/zirric-lang/setup-action) — installs Zirric on a Forgejo or GitHub Actions runner.
+- [Setup Action](https://github.com/zirric-lang/setup-action) — installs Zirric on a Forgejo or GitHub Actions runner.
 
 ## Documentation pipeline
 

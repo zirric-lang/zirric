@@ -1,4 +1,4 @@
-mod code.knabel.dev.zirric_lang.zirric.terminal
+mod github.com.zirric_lang.zirric.terminal
 
 import co
 

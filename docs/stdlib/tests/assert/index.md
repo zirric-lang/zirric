@@ -9,10 +9,10 @@ description: Assertions that produce the Result a test returns.
 import tests.assert
 ```
 
-|            |                                                                                                                                                                                                                                              |
-| ---------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Module** | `tests.assert`                                                                                                                                                                                                                               |
-| **Source** | [`tests/assert/basic.zirr`](https://code.knabel.dev/zirric-lang/zirric/src/branch/main/tests/assert/basic.zirr), [`tests/assert/module-docs.zirr`](https://code.knabel.dev/zirric-lang/zirric/src/branch/main/tests/assert/module-docs.zirr) |
+|            |                                                                                                                                                                                                                        |
+| ---------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Module** | `tests.assert`                                                                                                                                                                                                         |
+| **Source** | [`tests/assert/basic.zirr`](https://github.com/zirric-lang/zirric/blob/main/tests/assert/basic.zirr), [`tests/assert/module-docs.zirr`](https://github.com/zirric-lang/zirric/blob/main/tests/assert/module-docs.zirr) |
 
 > Assertions are values, not control flow.
 

@@ -4,7 +4,7 @@ import (
 	"bytes"
 	"fmt"
 
-	"code.knabel.dev/zirric-lang/zirric/pkg/token"
+	"github.com/zirric-lang/zirric/pkg/token"
 )
 
 // StmtSwitchCase is a single case arm in a switch statement.

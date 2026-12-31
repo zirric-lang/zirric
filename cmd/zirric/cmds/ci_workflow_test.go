@@ -35,7 +35,7 @@ jobs:
       - uses: actions/checkout@v7
 
       - name: Setup Zirric
-        uses: https://code.knabel.dev/zirric-lang/setup-action@v1
+        uses: https://github.com/zirric-lang/setup-action@v1
 
       - name: Check formatting
         run: zirric fmt --check --diff

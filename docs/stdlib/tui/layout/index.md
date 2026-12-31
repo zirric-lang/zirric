@@ -9,10 +9,10 @@ description: Measuring and arranging blocks of text.
 import tui.layout
 ```
 
-|            |                                                                                                                                                                                                                                        |
-| ---------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Module** | `tui.layout`                                                                                                                                                                                                                           |
-| **Source** | [`tui/layout/layout.zirr`](https://code.knabel.dev/zirric-lang/zirric/src/branch/main/tui/layout/layout.zirr), [`tui/layout/module-docs.zirr`](https://code.knabel.dev/zirric-lang/zirric/src/branch/main/tui/layout/module-docs.zirr) |
+|            |                                                                                                                                                                                                                  |
+| ---------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Module** | `tui.layout`                                                                                                                                                                                                     |
+| **Source** | [`tui/layout/layout.zirr`](https://github.com/zirric-lang/zirric/blob/main/tui/layout/layout.zirr), [`tui/layout/module-docs.zirr`](https://github.com/zirric-lang/zirric/blob/main/tui/layout/module-docs.zirr) |
 
 > Not a layout engine. Strings, joined and filled.
 

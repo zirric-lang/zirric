@@ -25,7 +25,7 @@ jobs:
         run: go build -o zirric ./cmd/zirric
 
       - name: Install bats-core
-        run: apt-get update && apt-get install -y bats
+        run: sudo apt-get update && sudo apt-get install -y bats
 
       - name: Run CLI tests
         run: bats testing
