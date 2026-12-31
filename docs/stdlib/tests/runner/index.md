@@ -20,6 +20,8 @@ The runner finds tests through [`reflect`](../../reflect/index.md): it walks the
 
 [`discover`](#discover) and its siblings only find; [`exec`](#exec) runs what it is given and emits a [`tests.TestEvent`](../../tests/index.md#testevent) as each test starts and finishes, which is what a reporter subscribes to. [`runT`](#runt) is the two put together with TAP output, and is what a `Cavefile` test task normally calls; [`runNamed`](#runnamed) does the same for the tests a list of full test or module names selects, which is what `zirric test` runs when given names.
 
+A test fails on its own when it fails at runtime or answers with something that is no `Result`: the failure names the test and the error, and the tests after it still run.
+
 [`@tests.Only`](../../tests/index.md#only) is applied here rather than at discovery: if any discovered test carries it, the run narrows to those.
 
 [`runT`](#runt) is what `zirric test` does with no `test` task declared: it runs every project module whose name ends in `_t`. See [`tests`](../index.md) for the convention and an example test module.
@@ -74,7 +76,7 @@ The runner finds tests through [`reflect`](../../reflect/index.md): it walks the
 
 ### `discover` {#discover}
 
-<small>`tests/runner/runner.zirr:90`</small>
+<small>`tests/runner/runner.zirr:93`</small>
 
 ```zirric
 fn discover(module: AnyModule) -> [tests.TestCase]
@@ -86,7 +88,7 @@ Every @tests.Test function declared in module, as runnable cases.
 
 ### `discoverAll` {#discoverall}
 
-<small>`tests/runner/runner.zirr:104`</small>
+<small>`tests/runner/runner.zirr:107`</small>
 
 ```zirric
 fn discoverAll(modules: [AnyModule]) -> [tests.TestCase]
@@ -98,7 +100,7 @@ Every @tests.Test function declared in any of modules, as runnable cases.
 
 ### `discoverWhere` {#discoverwhere}
 
-<small>`tests/runner/runner.zirr:116`</small>
+<small>`tests/runner/runner.zirr:119`</small>
 
 ```zirric
 fn discoverWhere(predicate: fn(String) -> Bool) -> [tests.TestCase]
@@ -124,7 +126,7 @@ This is the primitive the entry points below build on: it executes exactly the c
 
 ### `runNamed` {#runnamed}
 
-<small>`tests/runner/runner.zirr:160`</small>
+<small>`tests/runner/runner.zirr:163`</small>
 
 ```zirric
 fn runNamed(names: [String]) -> tests.TestReport
@@ -138,7 +140,7 @@ Exits with a non-zero status when any selected test failed.
 
 ### `runT` {#runt}
 
-<small>`tests/runner/runner.zirr:153`</small>
+<small>`tests/runner/runner.zirr:156`</small>
 
 ```zirric
 fn runT() -> tests.TestReport
@@ -151,7 +153,7 @@ Both a `foo/_t` submodule and a sibling module named `foo_t` match.
 
 ### `runWhere` {#runwhere}
 
-<small>`tests/runner/runner.zirr:143`</small>
+<small>`tests/runner/runner.zirr:146`</small>
 
 ```zirric
 fn runWhere(predicate: fn(String) -> Bool) -> tests.TestReport

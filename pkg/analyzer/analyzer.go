@@ -124,6 +124,7 @@ func (a *Analyzer) Analyze(module *ast.ContextModule, reserveModule bool) ([]Ana
 	errs = append(errs, collectSymbolErrors(module.Symbols)...)
 	errs = append(errs, a.checkTypes(module)...)
 	errs = append(errs, a.checkModuleDeclarations(module)...)
+	errs = append(errs, a.checkLostValues(module)...)
 	return errs, module
 }
 

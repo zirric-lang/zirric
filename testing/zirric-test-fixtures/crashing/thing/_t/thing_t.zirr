@@ -1,0 +1,31 @@
+mod crashing.thing._t
+
+import tests
+import tests.assert
+
+const _one = [1]
+
+@tests.Test()
+fn testACrashes() -> Result {
+	assert.equal(1, _one[3])
+}
+
+@tests.Test()
+fn testBPasses() -> Result {
+	assert.equal(1, 1)
+}
+
+@tests.Test()
+fn testCCrashesDeepInsideALoop() -> Result {
+	const found = for n <- [0, 1, 2] { _deeper(n) }
+	assert.equal([], found)
+}
+
+@tests.Test()
+fn testDPassesAfterwards() -> Result {
+	assert.equal([2, 4], for n <- [1, 2] { n * 2 })
+}
+
+fn _deeper(n: Int) -> Int {
+	_one[n]
+}

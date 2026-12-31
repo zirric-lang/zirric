@@ -57,7 +57,7 @@ Documents sync incrementally, so the server sees your edits as you type rather t
 
 ## Diagnostics
 
-Diagnostics are the same ones the compiler reports, at the same positions — the editor and `zirric run` never disagree about whether a program is valid. That includes the [static checks](/proposals/ZE-022-static-checks): undefined names, wrong arity, unsupported operators, unknown fields and members, and values that do not match a declared type hint.
+Diagnostics are the same ones the compiler reports, at the same positions — the editor and `zirric run` never disagree about whether a program is valid. That includes the [static checks](/proposals/ZE-022-static-checks): undefined names, wrong arity, unsupported operators, unknown fields and members, and values that do not match a declared type hint. Two warnings report a value that is certainly lost: a function declaring a result whose body ends in a `for` loop or a declaration, and a `for` inside a `for` expression that only assigns and so adds an empty `Array` on every pass.
 
 A client that announces pull diagnostics (`textDocument/diagnostic`) asks for them itself, and the server then stops pushing them, so nothing shows up twice. After an edit, the server asks such a client to pull again (`workspace/diagnostic/refresh`), since a change to one module can raise or clear diagnostics in the modules that import it. Every other client keeps getting them pushed as before.
 

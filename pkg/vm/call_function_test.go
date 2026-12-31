@@ -121,3 +121,24 @@ fn busy2(n) { return [1, 2, 3, 4, 5, 6, 7, 8][7] * n }`, "drive")
 	// busy(5) is 10 + 40, then 10 + 20 from the arguments read after it ran, then drive adds 1.
 	testExpectedValue(t, 81, result)
 }
+
+// A failed call leaves its frames behind, which only matters to a caller that carries on; TryCallFunction is that caller's way back to where it started.
+func TestTryCallFunctionCarriesOnAfterAFailedCall(t *testing.T) {
+	bytecode, fn := compileFunction(t, "fn pick(xs, i) { return xs[i] }", "pick")
+	machine := vm.New(bytecode)
+	if err := machine.Run(); err != nil {
+		t.Fatalf("run: %v", err)
+	}
+	xs := runtime.Array{runtime.Int(7)}
+
+	if _, err := machine.TryCallFunction(fn, xs, runtime.Int(3)); err == nil {
+		t.Fatal("expected an error for an index out of bounds, got nil")
+	}
+	for i := 0; i < 3; i++ {
+		result, err := machine.TryCallFunction(fn, xs, runtime.Int(0))
+		if err != nil {
+			t.Fatalf("call %d after the failed one: %v", i, err)
+		}
+		testExpectedValue(t, 7, result)
+	}
+}

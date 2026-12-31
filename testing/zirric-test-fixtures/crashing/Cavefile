@@ -1,0 +1,6 @@
+mod crashing
+
+import cave
+
+@cave.Package()
+data Crashing {}

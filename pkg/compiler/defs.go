@@ -161,6 +161,7 @@ func NewWithAnalyzer(moduleResolver resolver.ModuleResolver, analysis *analyzer.
 			&runtime.RandomPlugin{},
 			&runtime.TimePlugin{},
 			&runtime.CoPlugin{},
+			&runtime.TestsRunnerPlugin{},
 			&runtime.TerminalPlugin{},
 			&runtime.TuiLayoutPlugin{},
 			&runtime.TuiStylePlugin{},
