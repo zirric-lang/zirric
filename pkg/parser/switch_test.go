@@ -4,7 +4,7 @@ import (
 	"fmt"
 	"testing"
 
-	"code.knabel.dev/zirric-lang/zirric/pkg/ast"
+	"github.com/zirric-lang/zirric/pkg/ast"
 )
 
 func TestParseExprIs(t *testing.T) {

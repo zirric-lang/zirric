@@ -3,11 +3,11 @@ package langsrv
 import (
 	"slices"
 
-	"code.knabel.dev/zirric-lang/zirric/pkg/ast"
-	"code.knabel.dev/zirric-lang/zirric/pkg/registry"
-	"code.knabel.dev/zirric-lang/zirric/pkg/token"
 	"github.com/tliron/glsp"
 	protocol "github.com/tliron/glsp/protocol_3_16"
+	"github.com/zirric-lang/zirric/pkg/ast"
+	"github.com/zirric-lang/zirric/pkg/registry"
+	"github.com/zirric-lang/zirric/pkg/token"
 )
 
 // textDocumentSelectionRange grows a selection through the syntax around each position: the word, then every enclosing node, then the whole file.

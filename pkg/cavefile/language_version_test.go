@@ -4,8 +4,8 @@ import (
 	"errors"
 	"testing"
 
-	"code.knabel.dev/zirric-lang/zirric/pkg/cavefile"
-	"code.knabel.dev/zirric-lang/zirric/pkg/version"
+	"github.com/zirric-lang/zirric/pkg/cavefile"
+	"github.com/zirric-lang/zirric/pkg/version"
 )
 
 func TestCheckLanguageVersion(t *testing.T) {

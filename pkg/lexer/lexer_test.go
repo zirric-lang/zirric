@@ -4,9 +4,9 @@ import (
 	"fmt"
 	"testing"
 
-	"code.knabel.dev/zirric-lang/zirric/pkg/lexer"
-	"code.knabel.dev/zirric-lang/zirric/pkg/registry/staticmodule"
-	"code.knabel.dev/zirric-lang/zirric/pkg/token"
+	"github.com/zirric-lang/zirric/pkg/lexer"
+	"github.com/zirric-lang/zirric/pkg/registry/staticmodule"
+	"github.com/zirric-lang/zirric/pkg/token"
 )
 
 func TestLexer(t *testing.T) {

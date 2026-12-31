@@ -3,8 +3,8 @@ package analyzer
 import (
 	"reflect"
 
-	"code.knabel.dev/zirric-lang/zirric/pkg/ast"
-	"code.knabel.dev/zirric-lang/zirric/pkg/token"
+	"github.com/zirric-lang/zirric/pkg/ast"
+	"github.com/zirric-lang/zirric/pkg/token"
 )
 
 // checkTypes walks a module reporting the mistakes it is certain about.

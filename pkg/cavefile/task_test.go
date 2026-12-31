@@ -3,7 +3,7 @@ package cavefile_test
 import (
 	"testing"
 
-	"code.knabel.dev/zirric-lang/zirric/pkg/cavefile"
+	"github.com/zirric-lang/zirric/pkg/cavefile"
 )
 
 func TestParseExecTask(t *testing.T) {

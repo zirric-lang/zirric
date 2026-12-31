@@ -13,6 +13,8 @@ These packages may lag behind main and may change their version scheme.
 
 ## Linux
 
+Every [release](https://github.com/zirric-lang/zirric/releases) carries archives for Linux, macOS and Windows as well as `.deb`, `.apk` and Arch packages to install by hand. The package repositories below keep them up to date.
+
 ### Arch (btw)
 
 Package index: https://code.knabel.dev/zirric-lang/-/packages/arch/zirric
@@ -94,7 +96,7 @@ For more details, see the Forgejo Debian registry documentation: https://forgejo
 Install using [Homebrew on Linux](https://docs.brew.sh/Homebrew-on-Linux):
 
 ```bash
-brew tap vknabel/zirric https://code.knabel.dev/zirric-lang/homebrew-tap.git
+brew tap zirric-lang/tap
 brew install zirric
 ```
 
@@ -105,7 +107,7 @@ brew install zirric
 Homebrew packages support Linux and macOS on Intel and ARM.
 
 ```bash
-brew tap vknabel/zirric https://code.knabel.dev/zirric-lang/homebrew-tap.git
+brew tap zirric-lang/tap
 brew install zirric
 ```
 
@@ -136,22 +138,22 @@ zirric --help
 Pull the latest container image:
 
 ```bash
-docker pull code.knabel.dev/zirric-lang/zirric:latest
+docker pull ghcr.io/zirric-lang/zirric:latest
 ```
 
 ### Continuous integration
 
-On a Forgejo or GitHub Actions runner, install Zirric with [`setup-action`](https://code.knabel.dev/zirric-lang/setup-action):
+On a Forgejo or GitHub Actions runner, install Zirric with [`setup-action`](https://github.com/zirric-lang/setup-action):
 
 ```yaml
 - name: Setup Zirric
-  uses: https://code.knabel.dev/zirric-lang/setup-action@v1 # Forgejo
+  uses: https://github.com/zirric-lang/setup-action@v1 # Forgejo
   # uses: zirric-lang/setup-action@v1 # GitHub
 
 - name: Install a specific version
-  uses: https://code.knabel.dev/zirric-lang/setup-action@v1
+  uses: https://github.com/zirric-lang/setup-action@v1
   with:
     zirric-version: "0.1.0"
 ```
 
-GitHub resolves only `owner/repo` in `uses`, so it needs the mirrored name; Forgejo takes the full URL. `zirric ci github` and `zirric ci forgejo` write a whole workflow using it — see [Continuous integration](/tooling/zirric-cli#continuous-integration).
+GitHub resolves only `owner/repo` in `uses`; Forgejo takes the full URL. `zirric ci github` and `zirric ci forgejo` write a whole workflow using it — see [Continuous integration](/tooling/zirric-cli#continuous-integration).

@@ -3,10 +3,10 @@ package langsrv
 import (
 	"strings"
 
-	"code.knabel.dev/zirric-lang/zirric/pkg/codefmt"
-	"code.knabel.dev/zirric-lang/zirric/pkg/orchestra"
 	"github.com/tliron/glsp"
 	protocol "github.com/tliron/glsp/protocol_3_16"
+	"github.com/zirric-lang/zirric/pkg/codefmt"
+	"github.com/zirric-lang/zirric/pkg/orchestra"
 )
 
 func (ls *zirricLangserver) textDocumentFormatting(

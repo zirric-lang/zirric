@@ -3,11 +3,11 @@ package langsrv
 import (
 	"slices"
 
-	"code.knabel.dev/zirric-lang/zirric/pkg/ast"
-	"code.knabel.dev/zirric-lang/zirric/pkg/registry"
-	"code.knabel.dev/zirric-lang/zirric/pkg/token"
 	"github.com/tliron/glsp"
 	protocol "github.com/tliron/glsp/protocol_3_16"
+	"github.com/zirric-lang/zirric/pkg/ast"
+	"github.com/zirric-lang/zirric/pkg/registry"
+	"github.com/zirric-lang/zirric/pkg/token"
 )
 
 // textDocumentCodeLens offers "Run test" over each @tests.Test function, "Run tests" over the `mod` line of a file holding any, and "Run task" over each task a Cavefile declares.

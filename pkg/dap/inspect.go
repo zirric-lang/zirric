@@ -7,9 +7,9 @@ import (
 	"sort"
 	"strings"
 
-	"code.knabel.dev/zirric-lang/zirric/pkg/runtime"
-	"code.knabel.dev/zirric-lang/zirric/pkg/vm"
 	"github.com/google/go-dap"
+	"github.com/zirric-lang/zirric/pkg/runtime"
+	"github.com/zirric-lang/zirric/pkg/vm"
 )
 
 type handleKind int

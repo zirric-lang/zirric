@@ -5,9 +5,9 @@ import (
 	"slices"
 	"strings"
 
-	"code.knabel.dev/zirric-lang/zirric/pkg/ast"
 	"github.com/tliron/glsp"
 	protocol "github.com/tliron/glsp/protocol_3_16"
+	"github.com/zirric-lang/zirric/pkg/ast"
 )
 
 // fileRenameOptions asks to hear of renamed .zirr files and of renamed folders, which may hold modules.

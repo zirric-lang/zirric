@@ -1,4 +1,4 @@
-mod code.knabel.dev.zirric_lang.zirric.ranges
+mod github.com.zirric_lang.zirric.ranges
 
 union Like {
 	Range

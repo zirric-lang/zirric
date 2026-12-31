@@ -6,12 +6,12 @@ import (
 	"testing"
 	"time"
 
-	"code.knabel.dev/zirric-lang/zirric/pkg/orchestra"
-	"code.knabel.dev/zirric-lang/zirric/pkg/registry/gitreg"
-	"code.knabel.dev/zirric-lang/zirric/pkg/version"
 	"github.com/go-git/go-billy/v5/osfs"
 	"github.com/go-git/go-git/v5"
 	"github.com/go-git/go-git/v5/plumbing/object"
+	"github.com/zirric-lang/zirric/pkg/orchestra"
+	"github.com/zirric-lang/zirric/pkg/registry/gitreg"
+	"github.com/zirric-lang/zirric/pkg/version"
 )
 
 // initLocalRepoNoTags creates a real, local git repository with one commit and no tags — the shape of a fresh project that hasn't cut a release yet. Returns the repo path and its default branch's short name (e.g. "master").

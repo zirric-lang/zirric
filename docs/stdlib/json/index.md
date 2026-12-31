@@ -9,10 +9,10 @@ description: Reading and writing JSON text, and per-field JSON overrides.
 import json
 ```
 
-|            |                                                                                                                                                                                                                                                                                                                       |
-| ---------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Module** | `json`                                                                                                                                                                                                                                                                                                                |
-| **Source** | [`json/attributes.zirr`](https://code.knabel.dev/zirric-lang/zirric/src/branch/main/json/attributes.zirr), [`json/json.zirr`](https://code.knabel.dev/zirric-lang/zirric/src/branch/main/json/json.zirr), [`json/module-docs.zirr`](https://code.knabel.dev/zirric-lang/zirric/src/branch/main/json/module-docs.zirr) |
+|            |                                                                                                                                                                                                                                                                                      |
+| ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| **Module** | `json`                                                                                                                                                                                                                                                                               |
+| **Source** | [`json/attributes.zirr`](https://github.com/zirric-lang/zirric/blob/main/json/attributes.zirr), [`json/json.zirr`](https://github.com/zirric-lang/zirric/blob/main/json/json.zirr), [`json/module-docs.zirr`](https://github.com/zirric-lang/zirric/blob/main/json/module-docs.zirr) |
 
 > JSON as Zirric values, not as a tree of its own.
 

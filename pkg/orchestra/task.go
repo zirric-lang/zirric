@@ -4,9 +4,9 @@ import (
 	"context"
 	"fmt"
 
-	"code.knabel.dev/zirric-lang/zirric/pkg/cavefile"
-	"code.knabel.dev/zirric-lang/zirric/pkg/runtime"
-	"code.knabel.dev/zirric-lang/zirric/pkg/vm"
+	"github.com/zirric-lang/zirric/pkg/cavefile"
+	"github.com/zirric-lang/zirric/pkg/runtime"
+	"github.com/zirric-lang/zirric/pkg/vm"
 )
 
 const tasksModuleURI = "tasks"

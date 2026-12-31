@@ -1,4 +1,4 @@
-mod code.knabel.dev.zirric_lang.zirric.tests
+mod github.com.zirric_lang.zirric.tests
 
 // Marks a function as a test. The function takes no arguments and returns a `Result`.
 // This is the whole of what makes a test: the runner finds functions carrying it by reading a module through `reflect`.

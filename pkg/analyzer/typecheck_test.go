@@ -4,9 +4,9 @@ import (
 	"strings"
 	"testing"
 
-	"code.knabel.dev/zirric-lang/zirric/pkg/analyzer"
-	"code.knabel.dev/zirric-lang/zirric/pkg/ast"
-	"code.knabel.dev/zirric-lang/zirric/pkg/registry"
+	"github.com/zirric-lang/zirric/pkg/analyzer"
+	"github.com/zirric-lang/zirric/pkg/ast"
+	"github.com/zirric-lang/zirric/pkg/registry"
 )
 
 // analyzeSource analyzes a standalone module and returns the diagnostics it produced.

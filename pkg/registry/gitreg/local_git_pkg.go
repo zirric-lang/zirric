@@ -3,10 +3,10 @@ package gitreg
 import (
 	"context"
 
-	"code.knabel.dev/zirric-lang/zirric/pkg/registry"
-	"code.knabel.dev/zirric-lang/zirric/pkg/registry/fsmodule"
-	"code.knabel.dev/zirric-lang/zirric/pkg/version"
 	"github.com/go-git/go-billy/v5"
+	"github.com/zirric-lang/zirric/pkg/registry"
+	"github.com/zirric-lang/zirric/pkg/registry/fsmodule"
+	"github.com/zirric-lang/zirric/pkg/version"
 )
 
 type localGitPackage struct {

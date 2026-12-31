@@ -6,9 +6,9 @@ import (
 	"path/filepath"
 	"strings"
 
-	"code.knabel.dev/zirric-lang/zirric/pkg/ast"
-	"code.knabel.dev/zirric-lang/zirric/pkg/registry"
 	protocol "github.com/tliron/glsp/protocol_3_16"
+	"github.com/zirric-lang/zirric/pkg/ast"
+	"github.com/zirric-lang/zirric/pkg/registry"
 )
 
 // qualifiedContext detects if the cursor is immediately after "alias." and returns the alias name, the position just after the dot, and true.

@@ -26,7 +26,7 @@ data UI {
 	@cave.Local("../some-local-package")
 	helpers
 
-	@cave.Git("https://code.knabel.dev/zirric-lang/zirric")
+	@cave.Git("https://github.com/zirric-lang/zirric")
 	@cave.Version(">0.1.0")
 	@cave.Description("The Zirric standard library")
 	@cave.Documentation("https://zirric.knabel.dev")

@@ -9,10 +9,10 @@ description: Working with values that may be absent.
 import options
 ```
 
-|            |                                                                                                                                                                                                                              |
-| ---------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Module** | `options`                                                                                                                                                                                                                    |
-| **Source** | [`options/module-docs.zirr`](https://code.knabel.dev/zirric-lang/zirric/src/branch/main/options/module-docs.zirr), [`options/options.zirr`](https://code.knabel.dev/zirric-lang/zirric/src/branch/main/options/options.zirr) |
+|            |                                                                                                                                                                                                        |
+| ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| **Module** | `options`                                                                                                                                                                                              |
+| **Source** | [`options/module-docs.zirr`](https://github.com/zirric-lang/zirric/blob/main/options/module-docs.zirr), [`options/options.zirr`](https://github.com/zirric-lang/zirric/blob/main/options/options.zirr) |
 
 > Helpers for `Option`, and for anything shaped like one.
 

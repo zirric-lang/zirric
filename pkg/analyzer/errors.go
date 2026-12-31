@@ -4,8 +4,8 @@ import (
 	"fmt"
 	"strings"
 
-	"code.knabel.dev/zirric-lang/zirric/pkg/ast"
-	"code.knabel.dev/zirric-lang/zirric/pkg/token"
+	"github.com/zirric-lang/zirric/pkg/ast"
+	"github.com/zirric-lang/zirric/pkg/token"
 )
 
 // AnalysisSeverity's zero value is AnalysisSeverityError, so existing call sites that don't set it keep their current behavior.

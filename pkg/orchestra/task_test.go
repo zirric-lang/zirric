@@ -7,10 +7,10 @@ import (
 	"reflect"
 	"testing"
 
-	"code.knabel.dev/zirric-lang/zirric/pkg/orchestra"
-	"code.knabel.dev/zirric-lang/zirric/pkg/runtime"
 	"github.com/go-git/go-billy/v5/memfs"
 	"github.com/go-git/go-billy/v5/osfs"
+	"github.com/zirric-lang/zirric/pkg/orchestra"
+	"github.com/zirric-lang/zirric/pkg/runtime"
 )
 
 func newTaskdemoOrchestra(t *testing.T) *orchestra.Orchestra {

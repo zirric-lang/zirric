@@ -9,10 +9,10 @@ description: The reader and writer attributes, and the streams that carry bytes.
 import io
 ```
 
-|            |                                                                                                                                                                                                                                                                                                                                 |
-| ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Module** | `io`                                                                                                                                                                                                                                                                                                                            |
-| **Source** | [`io/capabilities.zirr`](https://code.knabel.dev/zirric-lang/zirric/src/branch/main/io/capabilities.zirr), [`io/module-docs.zirr`](https://code.knabel.dev/zirric-lang/zirric/src/branch/main/io/module-docs.zirr), [`io/reader-writer.zirr`](https://code.knabel.dev/zirric-lang/zirric/src/branch/main/io/reader-writer.zirr) |
+|            |                                                                                                                                                                                                                                                                                                |
+| ---------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Module** | `io`                                                                                                                                                                                                                                                                                           |
+| **Source** | [`io/capabilities.zirr`](https://github.com/zirric-lang/zirric/blob/main/io/capabilities.zirr), [`io/module-docs.zirr`](https://github.com/zirric-lang/zirric/blob/main/io/module-docs.zirr), [`io/reader-writer.zirr`](https://github.com/zirric-lang/zirric/blob/main/io/reader-writer.zirr) |
 
 > Bytes in, bytes out — described as attributes, not classes.
 

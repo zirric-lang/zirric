@@ -296,7 +296,7 @@ Attributes can be written on `mod`, and they are carried by the module value: `@
 The run of comments written directly above a declaration is its documentation. The compiler records it and `reflect.docs` reads it back, so a comment is part of what a program can learn about itself rather than something the lexer throws away.
 
 ```zirric
-// The canonical name of a module, e.g. "code.knabel.dev.zirric_lang.zirric.arrays".
+// The canonical name of a module, e.g. "github.com.zirric_lang.zirric.arrays".
 extern fn moduleName(m: Module) -> String
 ```
 

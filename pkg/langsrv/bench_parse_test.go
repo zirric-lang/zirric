@@ -3,9 +3,9 @@ package langsrv
 import (
 	"testing"
 
-	future "code.knabel.dev/zirric-lang/zirric/future"
 	"github.com/go-git/go-billy/v5/memfs"
 	protocol "github.com/tliron/glsp/protocol_3_16"
+	future "github.com/zirric-lang/zirric/future"
 )
 
 func BenchmarkParseModuleFiles(b *testing.B) {

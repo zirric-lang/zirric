@@ -5,9 +5,9 @@ import (
 	"fmt"
 	"strings"
 
-	"code.knabel.dev/zirric-lang/zirric/pkg/cavefile"
-	"code.knabel.dev/zirric-lang/zirric/pkg/registry"
-	"code.knabel.dev/zirric-lang/zirric/pkg/version"
+	"github.com/zirric-lang/zirric/pkg/cavefile"
+	"github.com/zirric-lang/zirric/pkg/registry"
+	"github.com/zirric-lang/zirric/pkg/version"
 )
 
 // InstallEvent reports a dependency having finished installing. More granular phases (e.g. discovered/installing) may be added here in the future.

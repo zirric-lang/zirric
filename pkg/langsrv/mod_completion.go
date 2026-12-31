@@ -4,8 +4,8 @@ import (
 	"path/filepath"
 	"strings"
 
-	"code.knabel.dev/zirric-lang/zirric/pkg/registry"
 	protocol "github.com/tliron/glsp/protocol_3_16"
+	"github.com/zirric-lang/zirric/pkg/registry"
 )
 
 // impliedModuleName is the module a file at path belongs to, fully qualified: the base its Cavefile declares, joined with the directory holding it.

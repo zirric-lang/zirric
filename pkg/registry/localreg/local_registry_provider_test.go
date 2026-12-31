@@ -6,9 +6,9 @@ import (
 	"path/filepath"
 	"testing"
 
-	"code.knabel.dev/zirric-lang/zirric/pkg/registry"
-	"code.knabel.dev/zirric-lang/zirric/pkg/registry/localreg"
-	"code.knabel.dev/zirric-lang/zirric/pkg/version"
+	"github.com/zirric-lang/zirric/pkg/registry"
+	"github.com/zirric-lang/zirric/pkg/registry/localreg"
+	"github.com/zirric-lang/zirric/pkg/version"
 )
 
 func TestDiscoverPackageVersionsResolvesExistingDirectory(t *testing.T) {

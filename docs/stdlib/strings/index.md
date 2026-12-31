@@ -9,10 +9,10 @@ description: Searching, slicing, splitting and transforming text.
 import strings
 ```
 
-|            |                                                                                                                                                                                                                              |
-| ---------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Module** | `strings`                                                                                                                                                                                                                    |
-| **Source** | [`strings/module-docs.zirr`](https://code.knabel.dev/zirric-lang/zirric/src/branch/main/strings/module-docs.zirr), [`strings/strings.zirr`](https://code.knabel.dev/zirric-lang/zirric/src/branch/main/strings/strings.zirr) |
+|            |                                                                                                                                                                                                        |
+| ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| **Module** | `strings`                                                                                                                                                                                              |
+| **Source** | [`strings/module-docs.zirr`](https://github.com/zirric-lang/zirric/blob/main/strings/module-docs.zirr), [`strings/strings.zirr`](https://github.com/zirric-lang/zirric/blob/main/strings/strings.zirr) |
 
 > Text operations that count characters, not bytes.
 

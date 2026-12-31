@@ -25,13 +25,13 @@ Plural or singular follows what the module is about. A module of operations over
 
 ```zirric
 // good
-mod code.knabel.dev.zirric_lang.zirric.strings // operations on many strings
-mod code.knabel.dev.zirric_lang.zirric.paths
-mod code.knabel.dev.zirric_lang.zirric.results
+mod github.com.zirric_lang.zirric.strings // operations on many strings
+mod github.com.zirric_lang.zirric.paths
+mod github.com.zirric_lang.zirric.results
 
-mod code.knabel.dev.zirric_lang.zirric.io // a domain
-mod code.knabel.dev.zirric_lang.zirric.math
-mod code.knabel.dev.zirric_lang.zirric.reflect // reflect.typeOf
+mod github.com.zirric_lang.zirric.io // a domain
+mod github.com.zirric_lang.zirric.math
+mod github.com.zirric_lang.zirric.reflect // reflect.typeOf
 
 // bad
 mod myapp.string_utils

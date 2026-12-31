@@ -9,10 +9,10 @@ description: Slicing, searching and transforming the built-in Array type.
 import arrays
 ```
 
-|            |                                                                                                                                                                                                                        |
-| ---------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Module** | `arrays`                                                                                                                                                                                                               |
-| **Source** | [`arrays/arrays.zirr`](https://code.knabel.dev/zirric-lang/zirric/src/branch/main/arrays/arrays.zirr), [`arrays/module-docs.zirr`](https://code.knabel.dev/zirric-lang/zirric/src/branch/main/arrays/module-docs.zirr) |
+|            |                                                                                                                                                                                                  |
+| ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| **Module** | `arrays`                                                                                                                                                                                         |
+| **Source** | [`arrays/arrays.zirr`](https://github.com/zirric-lang/zirric/blob/main/arrays/arrays.zirr), [`arrays/module-docs.zirr`](https://github.com/zirric-lang/zirric/blob/main/arrays/module-docs.zirr) |
 
 > Eager operations over `Array`.
 

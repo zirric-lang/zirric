@@ -4,8 +4,8 @@ import (
 	"fmt"
 	"strings"
 
-	"code.knabel.dev/zirric-lang/zirric/pkg/debuginfo"
-	"code.knabel.dev/zirric-lang/zirric/pkg/token"
+	"github.com/zirric-lang/zirric/pkg/debuginfo"
+	"github.com/zirric-lang/zirric/pkg/token"
 )
 
 // RuntimeError is a failure met while running, with the frames that were live when it happened.

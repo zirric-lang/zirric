@@ -6,8 +6,8 @@ import (
 	"math/rand"
 	"strings"
 
-	"code.knabel.dev/zirric-lang/zirric/pkg/op"
-	"code.knabel.dev/zirric-lang/zirric/pkg/runtime"
+	"github.com/zirric-lang/zirric/pkg/op"
+	"github.com/zirric-lang/zirric/pkg/runtime"
 )
 
 func (vm *VM) Run() error {

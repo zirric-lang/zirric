@@ -5,7 +5,7 @@ import (
 
 	"context"
 
-	"code.knabel.dev/zirric-lang/zirric/pkg/ast"
+	"github.com/zirric-lang/zirric/pkg/ast"
 )
 
 // typeKind names what the checker was able to work out about a value.

@@ -5,7 +5,7 @@ import (
 	"context"
 	"strings"
 
-	"code.knabel.dev/zirric-lang/zirric/pkg/version"
+	"github.com/zirric-lang/zirric/pkg/version"
 )
 
 // Provider is the registry for all packages in all versions.

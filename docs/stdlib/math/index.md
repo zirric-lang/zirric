@@ -9,10 +9,10 @@ description: Numeric constants, conversions, rounding and comparisons.
 import math
 ```
 
-|            |                                                                                                                                                                                                            |
-| ---------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Module** | `math`                                                                                                                                                                                                     |
-| **Source** | [`math/math.zirr`](https://code.knabel.dev/zirric-lang/zirric/src/branch/main/math/math.zirr), [`math/module-docs.zirr`](https://code.knabel.dev/zirric-lang/zirric/src/branch/main/math/module-docs.zirr) |
+|            |                                                                                                                                                                                      |
+| ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| **Module** | `math`                                                                                                                                                                               |
+| **Source** | [`math/math.zirr`](https://github.com/zirric-lang/zirric/blob/main/math/math.zirr), [`math/module-docs.zirr`](https://github.com/zirric-lang/zirric/blob/main/math/module-docs.zirr) |
 
 > Arithmetic that the operators do not cover.
 

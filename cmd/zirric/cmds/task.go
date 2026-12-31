@@ -7,8 +7,8 @@ import (
 	"strings"
 	"unicode/utf8"
 
-	"code.knabel.dev/zirric-lang/zirric/pkg/cavefile"
 	"github.com/spf13/cobra"
+	"github.com/zirric-lang/zirric/pkg/cavefile"
 )
 
 func init() {

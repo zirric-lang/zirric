@@ -9,10 +9,10 @@ description: The attributes and types that describe a test, its outcome and its 
 import tests
 ```
 
-|            |                                                                                                                                                                                                                  |
-| ---------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Module** | `tests`                                                                                                                                                                                                          |
-| **Source** | [`tests/module-docs.zirr`](https://code.knabel.dev/zirric-lang/zirric/src/branch/main/tests/module-docs.zirr), [`tests/types.zirr`](https://code.knabel.dev/zirric-lang/zirric/src/branch/main/tests/types.zirr) |
+|            |                                                                                                                                                                                            |
+| ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| **Module** | `tests`                                                                                                                                                                                    |
+| **Source** | [`tests/module-docs.zirr`](https://github.com/zirric-lang/zirric/blob/main/tests/module-docs.zirr), [`tests/types.zirr`](https://github.com/zirric-lang/zirric/blob/main/tests/types.zirr) |
 
 > What a test is, before anything runs it.
 

@@ -9,10 +9,10 @@ description: Colors and text attributes as values.
 import tui.style
 ```
 
-|            |                                                                                                                                                                                                                                  |
-| ---------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Module** | `tui.style`                                                                                                                                                                                                                      |
-| **Source** | [`tui/style/module-docs.zirr`](https://code.knabel.dev/zirric-lang/zirric/src/branch/main/tui/style/module-docs.zirr), [`tui/style/style.zirr`](https://code.knabel.dev/zirric-lang/zirric/src/branch/main/tui/style/style.zirr) |
+|            |                                                                                                                                                                                                            |
+| ---------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Module** | `tui.style`                                                                                                                                                                                                |
+| **Source** | [`tui/style/module-docs.zirr`](https://github.com/zirric-lang/zirric/blob/main/tui/style/module-docs.zirr), [`tui/style/style.zirr`](https://github.com/zirric-lang/zirric/blob/main/tui/style/style.zirr) |
 
 > A style names only what it sets.
 

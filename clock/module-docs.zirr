@@ -7,4 +7,4 @@
 // The attributes keep them apart at the type level: code that measures elapsed time requires `HasMonotonicClock` and therefore cannot be handed a wall clock by mistake.
 //
 // Both are plain data holding a function, so a test supplies its own. `fixed` freezes time, `stepping` advances it predictably, and `steppingMonotonic` with a zero step makes every reading identical — which is how code under a timeout is tested without waiting for one.
-mod code.knabel.dev.zirric_lang.zirric.clock
+mod github.com.zirric_lang.zirric.clock

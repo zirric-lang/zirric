@@ -1,6 +1,6 @@
 package ast
 
-import "code.knabel.dev/zirric-lang/zirric/pkg/token"
+import "github.com/zirric-lang/zirric/pkg/token"
 
 // TypeExpr represents a type expression in the AST.
 // Type expressions appear in type hint positions (field types, parameter types, return types, is/switch patterns) and are distinct from value expressions (Expr).

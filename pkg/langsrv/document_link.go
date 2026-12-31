@@ -4,10 +4,10 @@ import (
 	"slices"
 	"strings"
 
-	"code.knabel.dev/zirric-lang/zirric/pkg/ast"
-	"code.knabel.dev/zirric-lang/zirric/pkg/registry"
 	"github.com/tliron/glsp"
 	protocol "github.com/tliron/glsp/protocol_3_16"
+	"github.com/zirric-lang/zirric/pkg/ast"
+	"github.com/zirric-lang/zirric/pkg/registry"
 )
 
 // textDocumentDocumentLink links each import to its module, and each web address passed to an attribute, such as a Cavefile's `@cave.Git(…)`, to itself.

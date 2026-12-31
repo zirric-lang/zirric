@@ -1,4 +1,4 @@
-mod code.knabel.dev.zirric_lang.zirric.tui
+mod github.com.zirric_lang.zirric.tui
 
 import arrays
 import terminal

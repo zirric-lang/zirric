@@ -1,12 +1,12 @@
 package cavefile
 
 import (
-	"code.knabel.dev/zirric-lang/zirric/pkg/registry"
-	"code.knabel.dev/zirric-lang/zirric/pkg/version"
+	"github.com/zirric-lang/zirric/pkg/registry"
+	"github.com/zirric-lang/zirric/pkg/version"
 )
 
 // StandardLibrarySource is the canonical Source of the Zirric standard library package.
-const StandardLibrarySource = "https://code.knabel.dev/zirric-lang/zirric"
+const StandardLibrarySource = "https://github.com/zirric-lang/zirric"
 
 type Cavefile struct {
 	Package
@@ -35,10 +35,10 @@ type Dependency struct {
 }
 
 type Package struct {
-	// Name of package, like "code.knabel.dev.zirric-lang.zirric"
+	// Name of package, like "github.com.zirric_lang.zirric"
 	Name string
 	// Source of the dependency like:
-	// - https://code.knabel.dev/zirric-lang/zirric
+	// - https://github.com/zirric-lang/zirric
 	// - file:///path/to/local/package
 	Source string
 

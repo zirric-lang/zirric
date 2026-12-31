@@ -1,6 +1,6 @@
 package codefmt
 
-import "code.knabel.dev/zirric-lang/zirric/pkg/token"
+import "github.com/zirric-lang/zirric/pkg/token"
 
 // valueEnders can end an expression, so a "-" or "+" directly after one is binary rather than prefix.
 var valueEnders = map[token.TokenType]bool{

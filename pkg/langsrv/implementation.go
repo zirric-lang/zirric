@@ -5,9 +5,9 @@ import (
 	"slices"
 	"strings"
 
-	"code.knabel.dev/zirric-lang/zirric/pkg/ast"
 	"github.com/tliron/glsp"
 	protocol "github.com/tliron/glsp/protocol_3_16"
+	"github.com/zirric-lang/zirric/pkg/ast"
 )
 
 // textDocumentImplementation goes from a union to its members, and from an attribute to every declaration in the workspace that applies it.

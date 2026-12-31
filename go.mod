@@ -1,4 +1,4 @@
-module code.knabel.dev/zirric-lang/zirric
+module github.com/zirric-lang/zirric
 
 go 1.25.1
 

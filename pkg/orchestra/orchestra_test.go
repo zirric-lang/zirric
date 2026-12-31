@@ -10,12 +10,12 @@ import (
 	"testing"
 	"time"
 
-	"code.knabel.dev/zirric-lang/zirric/pkg/ast"
-	"code.knabel.dev/zirric-lang/zirric/pkg/orchestra"
-	"code.knabel.dev/zirric-lang/zirric/pkg/parser"
-	"code.knabel.dev/zirric-lang/zirric/pkg/pkgmanager"
 	"github.com/go-git/go-billy/v5"
 	"github.com/go-git/go-billy/v5/memfs"
+	"github.com/zirric-lang/zirric/pkg/ast"
+	"github.com/zirric-lang/zirric/pkg/orchestra"
+	"github.com/zirric-lang/zirric/pkg/parser"
+	"github.com/zirric-lang/zirric/pkg/pkgmanager"
 )
 
 //go:embed testdata/Cavefile
@@ -748,7 +748,7 @@ func TestShortModulePathNotFoundUsesOriginalName(t *testing.T) {
 	if !strings.Contains(errStr, "nonexistent.module") {
 		t.Fatalf("error should reference original short name, got: %s", errStr)
 	}
-	if strings.Contains(errStr, "code.knabel.dev.zirric_lang.zirric.nonexistent") {
+	if strings.Contains(errStr, "github.com.zirric_lang.zirric.nonexistent") {
 		t.Fatalf("error should not use expanded name, got: %s", errStr)
 	}
 }

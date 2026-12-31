@@ -4,11 +4,11 @@ import (
 	"strings"
 	"testing"
 
-	"code.knabel.dev/zirric-lang/zirric/pkg/ast"
-	"code.knabel.dev/zirric-lang/zirric/pkg/lexer"
-	"code.knabel.dev/zirric-lang/zirric/pkg/parser"
-	"code.knabel.dev/zirric-lang/zirric/pkg/registry"
-	"code.knabel.dev/zirric-lang/zirric/pkg/registry/staticmodule"
+	"github.com/zirric-lang/zirric/pkg/ast"
+	"github.com/zirric-lang/zirric/pkg/lexer"
+	"github.com/zirric-lang/zirric/pkg/parser"
+	"github.com/zirric-lang/zirric/pkg/registry"
+	"github.com/zirric-lang/zirric/pkg/registry/staticmodule"
 )
 
 func TestParseStringInterpolation(t *testing.T) {

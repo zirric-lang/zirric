@@ -5,15 +5,15 @@ import (
 	"sync"
 	"sync/atomic"
 
-	"code.knabel.dev/zirric-lang/zirric/pkg/analyzer"
-	"code.knabel.dev/zirric-lang/zirric/pkg/ast"
-	"code.knabel.dev/zirric-lang/zirric/pkg/orchestra"
-	"code.knabel.dev/zirric-lang/zirric/pkg/parser"
 	"github.com/go-git/go-billy/v5"
 	"github.com/tliron/commonlog"
 	"github.com/tliron/glsp"
 	protocol "github.com/tliron/glsp/protocol_3_16"
 	"github.com/tliron/glsp/server"
+	"github.com/zirric-lang/zirric/pkg/analyzer"
+	"github.com/zirric-lang/zirric/pkg/ast"
+	"github.com/zirric-lang/zirric/pkg/orchestra"
+	"github.com/zirric-lang/zirric/pkg/parser"
 )
 
 var lsName = "zirric"

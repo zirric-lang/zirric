@@ -1,4 +1,4 @@
-mod code.knabel.dev.zirric_lang.zirric.co
+mod github.com.zirric_lang.zirric.co
 
 // Owns routines. Only `scope` creates one, so every `spawn` traces back to a visible `scope` call.
 extern type Scope {}

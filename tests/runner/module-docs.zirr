@@ -9,4 +9,4 @@
 // `@tests.Only` is applied here rather than at discovery: if any discovered test carries it, the run narrows to those.
 //
 // `runT` is what `zirric test` does with no `test` task declared: it runs every project module whose name ends in `_t`. See [`tests`](../index.md) for the convention and an example test module.
-mod code.knabel.dev.zirric_lang.zirric.tests.runner
+mod github.com.zirric_lang.zirric.tests.runner

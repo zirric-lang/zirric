@@ -9,10 +9,10 @@ description: Joining, cleaning, splitting and matching path strings.
 import paths
 ```
 
-|            |                                                                                                                                                                                                                  |
-| ---------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Module** | `paths`                                                                                                                                                                                                          |
-| **Source** | [`paths/module-docs.zirr`](https://code.knabel.dev/zirric-lang/zirric/src/branch/main/paths/module-docs.zirr), [`paths/paths.zirr`](https://code.knabel.dev/zirric-lang/zirric/src/branch/main/paths/paths.zirr) |
+|            |                                                                                                                                                                                            |
+| ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| **Module** | `paths`                                                                                                                                                                                    |
+| **Source** | [`paths/module-docs.zirr`](https://github.com/zirric-lang/zirric/blob/main/paths/module-docs.zirr), [`paths/paths.zirr`](https://github.com/zirric-lang/zirric/blob/main/paths/paths.zirr) |
 
 > Path strings, independent of the host.
 

@@ -9,10 +9,10 @@ description: Mapping, filtering and reducing the built-in Dict type.
 import dicts
 ```
 
-|            |                                                                                                                                                                                                                  |
-| ---------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Module** | `dicts`                                                                                                                                                                                                          |
-| **Source** | [`dicts/dicts.zirr`](https://code.knabel.dev/zirric-lang/zirric/src/branch/main/dicts/dicts.zirr), [`dicts/module-docs.zirr`](https://code.knabel.dev/zirric-lang/zirric/src/branch/main/dicts/module-docs.zirr) |
+|            |                                                                                                                                                                                            |
+| ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| **Module** | `dicts`                                                                                                                                                                                    |
+| **Source** | [`dicts/dicts.zirr`](https://github.com/zirric-lang/zirric/blob/main/dicts/dicts.zirr), [`dicts/module-docs.zirr`](https://github.com/zirric-lang/zirric/blob/main/dicts/module-docs.zirr) |
 
 > Operations over `Dict`, by key, by value, or by pair.
 

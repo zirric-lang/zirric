@@ -7,10 +7,10 @@ import (
 	"path/filepath"
 	"sort"
 
-	"code.knabel.dev/zirric-lang/zirric/pkg/debuginfo"
-	"code.knabel.dev/zirric-lang/zirric/pkg/orchestra"
-	"code.knabel.dev/zirric-lang/zirric/pkg/registry"
 	"github.com/google/go-dap"
+	"github.com/zirric-lang/zirric/pkg/debuginfo"
+	"github.com/zirric-lang/zirric/pkg/orchestra"
+	"github.com/zirric-lang/zirric/pkg/registry"
 )
 
 // sourceMap translates between the file names positions carry and the files a client knows.

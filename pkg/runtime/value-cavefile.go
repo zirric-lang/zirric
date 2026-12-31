@@ -3,7 +3,7 @@ package runtime
 import (
 	"strings"
 
-	"code.knabel.dev/zirric-lang/zirric/pkg/cavefile"
+	"github.com/zirric-lang/zirric/pkg/cavefile"
 )
 
 // cavefileValue builds the reflect.packages.Cavefile describing the manifest a project declared itself with.

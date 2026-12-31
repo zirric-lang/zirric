@@ -9,4 +9,4 @@
 // `Version`, `LanguageVersion`, `Description` and `Documentation` read the same way on the package and on one of its dependencies.
 //
 // `FormattingExcludes` is unrelated to dependencies and may sit on any declaration; [`zirric fmt`](https://zirric.knabel.dev/tooling/code-formatter) reads it to decide which paths to leave alone.
-mod code.knabel.dev.zirric_lang.zirric.cave
+mod github.com.zirric_lang.zirric.cave

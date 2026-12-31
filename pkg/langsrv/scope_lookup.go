@@ -1,8 +1,8 @@
 package langsrv
 
 import (
-	"code.knabel.dev/zirric-lang/zirric/pkg/ast"
-	"code.knabel.dev/zirric-lang/zirric/pkg/registry"
+	"github.com/zirric-lang/zirric/pkg/ast"
+	"github.com/zirric-lang/zirric/pkg/registry"
 )
 
 // findLocalDecl searches for a local declaration (parameter, local var/const, for-binding) matching the given name at the cursor position. It walks the AST to find the enclosing function scope, mirroring the approach used by completion's collectLocalsBeforeCursor. Returns nil if no local is found.

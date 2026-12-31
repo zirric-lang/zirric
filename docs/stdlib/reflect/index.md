@@ -9,10 +9,10 @@ description: Inspecting modules, types, fields and values at runtime.
 import reflect
 ```
 
-|            |                                                                                                                                                                                                                                                                                                                                     |
-| ---------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Module** | `reflect`                                                                                                                                                                                                                                                                                                                           |
-| **Source** | [`reflect/module-docs.zirr`](https://code.knabel.dev/zirric-lang/zirric/src/branch/main/reflect/module-docs.zirr), [`reflect/reflect.zirr`](https://code.knabel.dev/zirric-lang/zirric/src/branch/main/reflect/reflect.zirr), [`reflect/types.zirr`](https://code.knabel.dev/zirric-lang/zirric/src/branch/main/reflect/types.zirr) |
+|            |                                                                                                                                                                                                                                                                                                    |
+| ---------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Module** | `reflect`                                                                                                                                                                                                                                                                                          |
+| **Source** | [`reflect/module-docs.zirr`](https://github.com/zirric-lang/zirric/blob/main/reflect/module-docs.zirr), [`reflect/reflect.zirr`](https://github.com/zirric-lang/zirric/blob/main/reflect/reflect.zirr), [`reflect/types.zirr`](https://github.com/zirric-lang/zirric/blob/main/reflect/types.zirr) |
 
 > What a program can learn about itself while running.
 
@@ -631,7 +631,7 @@ Every public member of m, ordered by name.
 extern fn moduleName(m: AnyModule) -> String
 ```
 
-The canonical name of a module, e.g. "code.knabel.dev.zirric_lang.zirric.arrays".
+The canonical name of a module, e.g. "github.com.zirric_lang.zirric.arrays".
 
 ---
 

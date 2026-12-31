@@ -15,8 +15,8 @@ import (
 	"github.com/go-git/go-billy/v5/osfs"
 	godap "github.com/google/go-dap"
 
-	"code.knabel.dev/zirric-lang/zirric/pkg/dap"
-	"code.knabel.dev/zirric-lang/zirric/pkg/orchestra"
+	"github.com/zirric-lang/zirric/pkg/dap"
+	"github.com/zirric-lang/zirric/pkg/orchestra"
 )
 
 const program = `mod main

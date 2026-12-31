@@ -3,7 +3,7 @@ package staticmodule
 import (
 	"testing"
 
-	"code.knabel.dev/zirric-lang/zirric/pkg/registry"
+	"github.com/zirric-lang/zirric/pkg/registry"
 )
 
 func TestStaticModuleSources(t *testing.T) {

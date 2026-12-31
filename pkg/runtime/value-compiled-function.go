@@ -3,8 +3,8 @@ package runtime
 import (
 	"fmt"
 
-	"code.knabel.dev/zirric-lang/zirric/pkg/ast"
-	"code.knabel.dev/zirric-lang/zirric/pkg/op"
+	"github.com/zirric-lang/zirric/pkg/ast"
+	"github.com/zirric-lang/zirric/pkg/op"
 )
 
 var _ CallableRuntimeValue = CompiledFunction{}

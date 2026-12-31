@@ -6,10 +6,10 @@ import (
 	"testing"
 	"time"
 
-	"code.knabel.dev/zirric-lang/zirric/pkg/registry/gitreg"
 	"github.com/go-git/go-billy/v5/osfs"
 	"github.com/go-git/go-git/v5"
 	"github.com/go-git/go-git/v5/plumbing/object"
+	"github.com/zirric-lang/zirric/pkg/registry/gitreg"
 )
 
 // initLocalRepo creates a real, local (network-free) git repository with one commit and one tag, usable as a "file://" dependency source.

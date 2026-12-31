@@ -3,8 +3,8 @@ package debuginfo
 import (
 	"sort"
 
-	"code.knabel.dev/zirric-lang/zirric/pkg/op"
-	"code.knabel.dev/zirric-lang/zirric/pkg/token"
+	"github.com/zirric-lang/zirric/pkg/op"
+	"github.com/zirric-lang/zirric/pkg/token"
 )
 
 // Names are what a stream calls its frame's slots, so a debugger can show variables by name.

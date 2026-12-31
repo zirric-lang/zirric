@@ -8,10 +8,10 @@ import (
 	"testing"
 	"time"
 
-	"code.knabel.dev/zirric-lang/zirric/pkg/registry"
-	"code.knabel.dev/zirric-lang/zirric/pkg/registry/gitreg"
-	"code.knabel.dev/zirric-lang/zirric/pkg/version"
 	"github.com/go-git/go-billy/v5/memfs"
+	"github.com/zirric-lang/zirric/pkg/registry"
+	"github.com/zirric-lang/zirric/pkg/registry/gitreg"
+	"github.com/zirric-lang/zirric/pkg/version"
 )
 
 const (

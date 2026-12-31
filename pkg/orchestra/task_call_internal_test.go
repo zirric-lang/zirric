@@ -5,10 +5,10 @@ import (
 	"path/filepath"
 	"testing"
 
-	"code.knabel.dev/zirric-lang/zirric/pkg/cavefile"
-	"code.knabel.dev/zirric-lang/zirric/pkg/runtime"
 	"github.com/go-git/go-billy/v5/memfs"
 	"github.com/go-git/go-billy/v5/osfs"
+	"github.com/zirric-lang/zirric/pkg/cavefile"
+	"github.com/zirric-lang/zirric/pkg/runtime"
 )
 
 func newTaskcallOrchestra(t *testing.T) *Orchestra {

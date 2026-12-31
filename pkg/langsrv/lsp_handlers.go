@@ -8,12 +8,12 @@ import (
 	"path/filepath"
 	"strings"
 
-	"code.knabel.dev/zirric-lang/zirric/pkg/orchestra"
 	"github.com/go-git/go-billy/v5"
 	"github.com/go-git/go-billy/v5/memfs"
 	"github.com/go-git/go-billy/v5/osfs"
 	"github.com/tliron/glsp"
 	protocol "github.com/tliron/glsp/protocol_3_16"
+	"github.com/zirric-lang/zirric/pkg/orchestra"
 )
 
 func (ls *zirricLangserver) initialize(ctx *glsp.Context, params *protocol.InitializeParams) (any, error) {

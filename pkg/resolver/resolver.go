@@ -3,9 +3,9 @@ package resolver
 import (
 	"context"
 
-	"code.knabel.dev/zirric-lang/zirric/pkg/ast"
-	"code.knabel.dev/zirric-lang/zirric/pkg/cavefile"
-	"code.knabel.dev/zirric-lang/zirric/pkg/registry"
+	"github.com/zirric-lang/zirric/pkg/ast"
+	"github.com/zirric-lang/zirric/pkg/cavefile"
+	"github.com/zirric-lang/zirric/pkg/registry"
 )
 
 // ModuleResolver provides access to resolved modules without requiring dependencies on orchestration or registry internals.

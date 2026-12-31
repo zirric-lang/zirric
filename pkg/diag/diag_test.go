@@ -5,8 +5,8 @@ import (
 	"strings"
 	"testing"
 
-	"code.knabel.dev/zirric-lang/zirric/pkg/diag"
-	"code.knabel.dev/zirric-lang/zirric/pkg/token"
+	"github.com/zirric-lang/zirric/pkg/diag"
+	"github.com/zirric-lang/zirric/pkg/token"
 )
 
 // positionedError stands in for a parse, analysis or compile error, which is all this package knows about them.

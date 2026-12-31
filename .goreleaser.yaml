@@ -4,13 +4,8 @@
 version: 2
 project_name: zirric
 
-force_token: gitea
-gitea_urls:
-  api: https://code.knabel.dev/api/v1
-  download: https://code.knabel.dev
-
 release:
-  gitea:
+  github:
     owner: zirric-lang
     name: zirric
 
@@ -70,7 +65,7 @@ nfpms:
     package_name: zirric
     formats: [archlinux, apk, deb]
     vendor: "zirric-lang"
-    homepage: "https://code.knabel.dev/zirric-lang/zirric"
+    homepage: "https://github.com/zirric-lang/zirric"
     maintainer: "Valentin Knabel"
     description: "Early development, experimental programming language with an implicit but strong and dynamic type system."
     license: MIT
@@ -78,6 +73,7 @@ nfpms:
 publishers:
   - name: forgejo-arch
     ids: [linuxpkgs]
+    disable: '{{ not (isEnvSet "FORGEJO_TOKEN") }}'
     cmd: >-
       sh -euc '
       case "{{ .ArtifactName }}" in
@@ -92,6 +88,7 @@ publishers:
 
   - name: forgejo-alpine
     ids: [linuxpkgs]
+    disable: '{{ not (isEnvSet "FORGEJO_TOKEN") }}'
     cmd: >-
       sh -euc '
       case "{{ .ArtifactName }}" in
@@ -106,6 +103,7 @@ publishers:
 
   - name: forgejo-debian
     ids: [linuxpkgs]
+    disable: '{{ not (isEnvSet "FORGEJO_TOKEN") }}'
     cmd: >-
       sh -euc '
       case "{{ .ArtifactName }}" in
@@ -120,7 +118,7 @@ publishers:
 
 dockers_v2:
   - images:
-      - "{{ .Env.CONTAINER_REGISTRY }}/{{ .Env.CONTAINER_OWNER }}/{{ .Env.CONTAINER_IMAGE }}"
+      - ghcr.io/zirric-lang/zirric
     tags:
       - "{{ .Version }}"
       - latest
@@ -128,18 +126,22 @@ dockers_v2:
       - linux/amd64
       - linux/arm64
     dockerfile: Dockerfile
+    labels:
+      org.opencontainers.image.source: https://github.com/zirric-lang/zirric
     sbom: none
 
 homebrew_casks:
   - name: zirric
     description: "Early development, experimental programming language with an implicit but strong and dynamic type system."
-    homepage: "https://code.knabel.dev/zirric-lang/zirric"
+    homepage: "https://github.com/zirric-lang/zirric"
+
+    skip_upload: '{{ not (isEnvSet "HOMEBREW_TAP_TOKEN") }}'
 
     repository:
       owner: zirric-lang
       name: homebrew-tap
       branch: main
-      token: "{{ .Env.FORGEJO_TOKEN }}"
+      token: "{{ .Env.HOMEBREW_TAP_TOKEN }}"
 
     commit_author:
       name: code-butler

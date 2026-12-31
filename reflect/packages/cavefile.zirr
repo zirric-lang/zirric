@@ -1,9 +1,9 @@
-mod code.knabel.dev.zirric_lang.zirric.reflect.packages
+mod github.com.zirric_lang.zirric.reflect.packages
 
 // The manifest a package declares itself with, as `zirric cave describe` reports it.
 // It describes the project rather than its code: what it is called, what it depends on, and what it can be asked to do.
 data Cavefile {
-	// The canonical name of the package, e.g. "code.knabel.dev.zirric_lang.zirric".
+	// The canonical name of the package, e.g. "github.com.zirric_lang.zirric".
 	name: String
 	// Where the package comes from, as a URL or a file:// path, or the empty String when it declares none.
 	source: String

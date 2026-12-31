@@ -3,8 +3,8 @@ package runtime
 import (
 	"testing"
 
-	"code.knabel.dev/zirric-lang/zirric/pkg/ast"
-	"code.knabel.dev/zirric-lang/zirric/pkg/token"
+	"github.com/zirric-lang/zirric/pkg/ast"
+	"github.com/zirric-lang/zirric/pkg/token"
 )
 
 func makeTestSymbol(name string, constantId int) *ast.Symbol {

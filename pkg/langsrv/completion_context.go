@@ -3,8 +3,8 @@ package langsrv
 import (
 	"strings"
 
-	"code.knabel.dev/zirric-lang/zirric/pkg/ast"
 	protocol "github.com/tliron/glsp/protocol_3_16"
+	"github.com/zirric-lang/zirric/pkg/ast"
 )
 
 // completionScope describes the syntactic context at the cursor position, driving which completions are appropriate.

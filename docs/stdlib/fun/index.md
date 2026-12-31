@@ -9,10 +9,10 @@ description: Function combinators and lazy operations over anything iterable.
 import fun
 ```
 
-|            |                                                                                                                                                                                                      |
-| ---------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Module** | `fun`                                                                                                                                                                                                |
-| **Source** | [`fun/fun.zirr`](https://code.knabel.dev/zirric-lang/zirric/src/branch/main/fun/fun.zirr), [`fun/module-docs.zirr`](https://code.knabel.dev/zirric-lang/zirric/src/branch/main/fun/module-docs.zirr) |
+|            |                                                                                                                                                                                |
+| ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| **Module** | `fun`                                                                                                                                                                          |
+| **Source** | [`fun/fun.zirr`](https://github.com/zirric-lang/zirric/blob/main/fun/fun.zirr), [`fun/module-docs.zirr`](https://github.com/zirric-lang/zirric/blob/main/fun/module-docs.zirr) |
 
 > Composing functions, and streaming through them.
 

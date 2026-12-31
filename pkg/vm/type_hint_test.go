@@ -4,7 +4,7 @@ import (
 	"strings"
 	"testing"
 
-	"code.knabel.dev/zirric-lang/zirric/pkg/compiler"
+	"github.com/zirric-lang/zirric/pkg/compiler"
 )
 
 // TestNonAttributeTypeRejectedOnDataField verifies that using a non-attribute type (like Bool) as @Bool() on a data field produces a compile error.

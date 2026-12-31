@@ -9,10 +9,10 @@ description: Discovering the modules that make up the running package.
 import reflect.packages
 ```
 
-|            |                                                                                                                                                                                                                                                                                                                                                                                                   |
-| ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Module** | `reflect.packages`                                                                                                                                                                                                                                                                                                                                                                                |
-| **Source** | [`reflect/packages/cavefile.zirr`](https://code.knabel.dev/zirric-lang/zirric/src/branch/main/reflect/packages/cavefile.zirr), [`reflect/packages/module-docs.zirr`](https://code.knabel.dev/zirric-lang/zirric/src/branch/main/reflect/packages/module-docs.zirr), [`reflect/packages/packages.zirr`](https://code.knabel.dev/zirric-lang/zirric/src/branch/main/reflect/packages/packages.zirr) |
+|            |                                                                                                                                                                                                                                                                                                                                                                  |
+| ---------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Module** | `reflect.packages`                                                                                                                                                                                                                                                                                                                                               |
+| **Source** | [`reflect/packages/cavefile.zirr`](https://github.com/zirric-lang/zirric/blob/main/reflect/packages/cavefile.zirr), [`reflect/packages/module-docs.zirr`](https://github.com/zirric-lang/zirric/blob/main/reflect/packages/module-docs.zirr), [`reflect/packages/packages.zirr`](https://github.com/zirric-lang/zirric/blob/main/reflect/packages/packages.zirr) |
 
 > Finding modules by name, or by asking.
 
@@ -58,7 +58,7 @@ It describes the project rather than its code: what it is called, what it depend
 
 | Field                | Description                                                                                          |
 | -------------------- | ---------------------------------------------------------------------------------------------------- |
-| `name`               | The canonical name of the package, e.g. "code.knabel.dev.zirric_lang.zirric".                        |
+| `name`               | The canonical name of the package, e.g. "github.com.zirric_lang.zirric".                             |
 | `source`             | Where the package comes from, as a URL or a file:// path, or the empty String when it declares none. |
 | `docs`               | The comment written above the Cavefile's own `mod` declaration.                                      |
 | `dependencies`       | Everything the package depends on, in the order the manifest declares it.                            |

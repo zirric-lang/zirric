@@ -3,7 +3,7 @@ package op_test
 import (
 	"testing"
 
-	. "code.knabel.dev/zirric-lang/zirric/pkg/op"
+	. "github.com/zirric-lang/zirric/pkg/op"
 )
 
 func TestMake(t *testing.T) {

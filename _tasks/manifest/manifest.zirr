@@ -3,7 +3,7 @@
 //	zirric task manifest [--out <file>] [--source <repository root>]
 //
 // This documents the Cavefile rather than the code, so it lists neither modules nor declarations: `zirric task docs` covers those. Everything on the page comes from `reflect.packages.mainPackage().cavefile`, which is the same manifest `zirric cave describe` reports, doc comments included.
-mod code.knabel.dev.zirric_lang.zirric._tasks.manifest
+mod github.com.zirric_lang.zirric._tasks.manifest
 
 import arrays
 import fmt
@@ -42,7 +42,7 @@ fn outputPath() -> String {
 
 // The repository the links to files in this package point into, up to and including the branch.
 fn sourceRoot() -> String {
-	strings.trimSuffix(flag("source", "https://code.knabel.dev/zirric-lang/zirric/src/branch/main"), "/")
+	strings.trimSuffix(flag("source", "https://github.com/zirric-lang/zirric/blob/main"), "/")
 }
 
 // Text flattened onto one line, with its runs of whitespace collapsed and its delimiters escaped, so that it survives inside a Markdown table cell.

@@ -5,13 +5,13 @@ import (
 	"io"
 	"path/filepath"
 
-	"code.knabel.dev/zirric-lang/zirric/pkg/analyzer"
-	"code.knabel.dev/zirric-lang/zirric/pkg/cavefile"
-	"code.knabel.dev/zirric-lang/zirric/pkg/pkgmanager"
-	"code.knabel.dev/zirric-lang/zirric/pkg/registry"
-	"code.knabel.dev/zirric-lang/zirric/pkg/registry/cavereg"
-	"code.knabel.dev/zirric-lang/zirric/pkg/registry/staticmodule"
 	"github.com/go-git/go-billy/v5"
+	"github.com/zirric-lang/zirric/pkg/analyzer"
+	"github.com/zirric-lang/zirric/pkg/cavefile"
+	"github.com/zirric-lang/zirric/pkg/pkgmanager"
+	"github.com/zirric-lang/zirric/pkg/registry"
+	"github.com/zirric-lang/zirric/pkg/registry/cavereg"
+	"github.com/zirric-lang/zirric/pkg/registry/staticmodule"
 )
 
 // ParseCavefile reads and parses the Cavefile at cavefilePath within projectFS.

@@ -4,7 +4,7 @@ import (
 	"strings"
 	"testing"
 
-	"code.knabel.dev/zirric-lang/zirric/pkg/compiler"
+	"github.com/zirric-lang/zirric/pkg/compiler"
 )
 
 // TestGuardedAccessRejections covers the two shapes of guarded access the compiler cannot give a meaning to, which are worth reporting rather than leaving to fail at runtime.

@@ -6,10 +6,10 @@ import (
 	"sort"
 	"strings"
 
-	"code.knabel.dev/zirric-lang/zirric/pkg/cavefile"
-	"code.knabel.dev/zirric-lang/zirric/pkg/orchestra"
-	"code.knabel.dev/zirric-lang/zirric/pkg/registry"
 	protocol "github.com/tliron/glsp/protocol_3_16"
+	"github.com/zirric-lang/zirric/pkg/cavefile"
+	"github.com/zirric-lang/zirric/pkg/orchestra"
+	"github.com/zirric-lang/zirric/pkg/registry"
 )
 
 // importNameContext detects the cursor completing the dotted module path of an `import <path>` statement, returning the position right after "import" and its whitespace so the caller can build a replacing TextEdit.

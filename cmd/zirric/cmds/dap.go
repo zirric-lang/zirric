@@ -11,9 +11,9 @@ import (
 	"github.com/go-git/go-billy/v5/osfs"
 	"github.com/spf13/cobra"
 
-	"code.knabel.dev/zirric-lang/zirric/pkg/dap"
-	"code.knabel.dev/zirric-lang/zirric/pkg/diag"
-	"code.knabel.dev/zirric-lang/zirric/pkg/orchestra"
+	"github.com/zirric-lang/zirric/pkg/dap"
+	"github.com/zirric-lang/zirric/pkg/diag"
+	"github.com/zirric-lang/zirric/pkg/orchestra"
 )
 
 func init() {

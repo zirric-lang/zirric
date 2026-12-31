@@ -7,7 +7,7 @@ import (
 	"sort"
 	"testing"
 
-	"code.knabel.dev/zirric-lang/zirric/pkg/version"
+	"github.com/zirric-lang/zirric/pkg/version"
 )
 
 func TestSemverParsingSuccess(t *testing.T) {

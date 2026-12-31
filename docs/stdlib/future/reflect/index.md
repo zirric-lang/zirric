@@ -9,10 +9,10 @@ description: The original reflection sketch, superseded by the reflect module.
 import future.reflect
 ```
 
-|            |                                                                                                                                                                                                                                                    |
-| ---------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Module** | `future.reflect`                                                                                                                                                                                                                                   |
-| **Source** | [`future/reflect/module-docs.zirr`](https://code.knabel.dev/zirric-lang/zirric/src/branch/main/future/reflect/module-docs.zirr), [`future/reflect/stub.zirr`](https://code.knabel.dev/zirric-lang/zirric/src/branch/main/future/reflect/stub.zirr) |
+|            |                                                                                                                                                                                                                              |
+| ---------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Module** | `future.reflect`                                                                                                                                                                                                             |
+| **Source** | [`future/reflect/module-docs.zirr`](https://github.com/zirric-lang/zirric/blob/main/future/reflect/module-docs.zirr), [`future/reflect/stub.zirr`](https://github.com/zirric-lang/zirric/blob/main/future/reflect/stub.zirr) |
 
 > An early sketch, kept for reference.
 

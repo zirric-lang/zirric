@@ -5,8 +5,8 @@ import (
 	"io"
 	"path/filepath"
 
-	"code.knabel.dev/zirric-lang/zirric/pkg/registry"
 	"github.com/go-git/go-billy/v5"
+	"github.com/zirric-lang/zirric/pkg/registry"
 )
 
 type FSSource struct {

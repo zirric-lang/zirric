@@ -9,10 +9,10 @@ description: Turning values into strings and writing them to a stream.
 import fmt
 ```
 
-|            |                                                                                                                                                                                                                                                                                                           |
-| ---------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Module** | `fmt`                                                                                                                                                                                                                                                                                                     |
-| **Source** | [`fmt/io-fmt.zirr`](https://code.knabel.dev/zirric-lang/zirric/src/branch/main/fmt/io-fmt.zirr), [`fmt/module-docs.zirr`](https://code.knabel.dev/zirric-lang/zirric/src/branch/main/fmt/module-docs.zirr), [`fmt/print.zirr`](https://code.knabel.dev/zirric-lang/zirric/src/branch/main/fmt/print.zirr) |
+|            |                                                                                                                                                                                                                                                                          |
+| ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| **Module** | `fmt`                                                                                                                                                                                                                                                                    |
+| **Source** | [`fmt/io-fmt.zirr`](https://github.com/zirric-lang/zirric/blob/main/fmt/io-fmt.zirr), [`fmt/module-docs.zirr`](https://github.com/zirric-lang/zirric/blob/main/fmt/module-docs.zirr), [`fmt/print.zirr`](https://github.com/zirric-lang/zirric/blob/main/fmt/print.zirr) |
 
 > The bridge between a value and its text.
 

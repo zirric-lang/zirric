@@ -3,7 +3,7 @@ package analyzer
 import (
 	"context"
 
-	"code.knabel.dev/zirric-lang/zirric/pkg/ast"
+	"github.com/zirric-lang/zirric/pkg/ast"
 )
 
 // infer works out what an expression is, as far as it can be known without running the program.

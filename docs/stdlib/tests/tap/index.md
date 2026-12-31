@@ -9,10 +9,10 @@ description: A TAP version 14 reporter for test events.
 import tests.tap
 ```
 
-|            |                                                                                                                                                                                                                                                |
-| ---------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Module** | `tests.tap`                                                                                                                                                                                                                                    |
-| **Source** | [`tests/tap/module-docs.zirr`](https://code.knabel.dev/zirric-lang/zirric/src/branch/main/tests/tap/module-docs.zirr), [`tests/tap/tap-reporter.zirr`](https://code.knabel.dev/zirric-lang/zirric/src/branch/main/tests/tap/tap-reporter.zirr) |
+|            |                                                                                                                                                                                                                          |
+| ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| **Module** | `tests.tap`                                                                                                                                                                                                              |
+| **Source** | [`tests/tap/module-docs.zirr`](https://github.com/zirric-lang/zirric/blob/main/tests/tap/module-docs.zirr), [`tests/tap/tap-reporter.zirr`](https://github.com/zirric-lang/zirric/blob/main/tests/tap/tap-reporter.zirr) |
 
 > Test output anything can read.
 

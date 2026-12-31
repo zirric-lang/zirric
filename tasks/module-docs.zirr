@@ -9,4 +9,4 @@
 // The remaining attributes describe the command line: `Name` and `Alias` name it, `Short` and `Help` document it, and `Flag` and `Arg` mark which fields are flags and which are positional.
 //
 // The dependency on `future` is for one declaration only: `future.Proposal`, the marker every attribute here carries to link itself back to [ZE-002](https://zirric.knabel.dev/proposals/ZE-002-the-cavefile/). Nothing unlanded is used, and none of it reaches a `Cavefile`.
-mod code.knabel.dev.zirric_lang.zirric.tasks
+mod github.com.zirric_lang.zirric.tasks

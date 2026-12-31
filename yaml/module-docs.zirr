@@ -7,4 +7,4 @@
 // `parseAll` is the one addition: a YAML file may hold several documents separated by `---`, and it returns all of them.
 //
 // Pass this module to `coding` to encode and decode your own `data` types through it; the attributes below override `@coding`'s for YAML only.
-mod code.knabel.dev.zirric_lang.zirric.yaml
+mod github.com.zirric_lang.zirric.yaml

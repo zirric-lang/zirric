@@ -9,10 +9,10 @@ description: Bound to xprelude rather than to its last segment, which would shad
 import future.prelude
 ```
 
-|            |                                                                                                                                                                                                                                                                                            |
-| ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| **Module** | `future.prelude`                                                                                                                                                                                                                                                                           |
-| **Source** | [`future/prelude/ZE-007-attribute-binding.zirr`](https://code.knabel.dev/zirric-lang/zirric/src/branch/main/future/prelude/ZE-007-attribute-binding.zirr), [`future/prelude/module-docs.zirr`](https://code.knabel.dev/zirric-lang/zirric/src/branch/main/future/prelude/module-docs.zirr) |
+|            |                                                                                                                                                                                                                                                                      |
+| ---------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Module** | `future.prelude`                                                                                                                                                                                                                                                     |
+| **Source** | [`future/prelude/ZE-007-attribute-binding.zirr`](https://github.com/zirric-lang/zirric/blob/main/future/prelude/ZE-007-attribute-binding.zirr), [`future/prelude/module-docs.zirr`](https://github.com/zirric-lang/zirric/blob/main/future/prelude/module-docs.zirr) |
 
 Proposed additions to the prelude that have not landed yet.
 

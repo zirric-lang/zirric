@@ -3,7 +3,7 @@ package parser_test
 import (
 	"testing"
 
-	"code.knabel.dev/zirric-lang/zirric/pkg/ast"
+	"github.com/zirric-lang/zirric/pkg/ast"
 )
 
 func lookupDeclSymbol(t *testing.T, sf *ast.SourceFile, name string) *ast.DeclSymbol {

@@ -3,7 +3,7 @@ package main
 import (
 	"os"
 
-	"code.knabel.dev/zirric-lang/zirric/cmd/zirric/cmds"
+	"github.com/zirric-lang/zirric/cmd/zirric/cmds"
 )
 
 func main() {

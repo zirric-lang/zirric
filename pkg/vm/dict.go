@@ -4,7 +4,7 @@ import (
 	goruntime "runtime"
 	"strings"
 
-	"code.knabel.dev/zirric-lang/zirric/pkg/runtime"
+	"github.com/zirric-lang/zirric/pkg/runtime"
 )
 
 // dictGet looks a key up, reporting a key that cannot be one instead of panicking: a Dict is a Go map, and a value holding an Array or a Dict cannot be hashed.

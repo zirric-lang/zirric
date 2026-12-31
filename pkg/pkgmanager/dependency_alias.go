@@ -3,8 +3,8 @@ package pkgmanager
 import (
 	"strings"
 
-	"code.knabel.dev/zirric-lang/zirric/pkg/cavefile"
-	"code.knabel.dev/zirric-lang/zirric/pkg/registry"
+	"github.com/zirric-lang/zirric/pkg/cavefile"
+	"github.com/zirric-lang/zirric/pkg/registry"
 )
 
 // aliasDependency makes pkg's modules addressable under dep.Name, the name declared for it in the Cavefile.

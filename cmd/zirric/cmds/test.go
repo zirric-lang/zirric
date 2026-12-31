@@ -5,7 +5,7 @@ import (
 
 	"github.com/spf13/cobra"
 
-	"code.knabel.dev/zirric-lang/zirric/pkg/orchestra"
+	"github.com/zirric-lang/zirric/pkg/orchestra"
 )
 
 func init() {

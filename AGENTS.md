@@ -36,7 +36,7 @@ Zirric is an experimental programming language implemented in Go with a bytecode
 - **Attributes are first-class**: Behaviors (defaults, docs, protocols) are expressed via attributes in `prelude/attributes.zirr`. Type information uses type hints (`: T`, `-> T`) rather than attributes.
 - **Collection protocols**: `@Countable`/`@Iterable` in `prelude/countable.zirr` describe the “protocols” used by loops and helpers.
 - **Cavefile is just Zirric**: The package manifest and its tasks are Zirric `data` declarations annotated with `@cave.Package` and `@tasks.*` (see `cave/manifest.zirr` and `tasks/manifest.zirr`). The Cavefile's own `mod` declares the package's base module path.
-- **Modules name themselves**: Every `.zirr` file starts with `mod <fully.qualified.path>` — the package base joined with the file's directory — and the last segment binds the module locally. The repository's own base is `code.knabel.dev.zirric_lang.zirric`, so `prelude/shim.zirr` declares `mod code.knabel.dev.zirric_lang.zirric.prelude`. A directory with a `Cavefile` of its own is a separate package, which is how fixture directories stay out of the project's module set.
+- **Modules name themselves**: Every `.zirr` file starts with `mod <fully.qualified.path>` — the package base joined with the file's directory — and the last segment binds the module locally. The repository's own base is `github.com.zirric_lang.zirric`, so `prelude/shim.zirr` declares `mod github.com.zirric_lang.zirric.prelude`. A directory with a `Cavefile` of its own is a separate package, which is how fixture directories stay out of the project's module set.
 
 ## Build & Validation Instructions
 

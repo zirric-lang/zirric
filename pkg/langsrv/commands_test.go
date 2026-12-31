@@ -9,10 +9,10 @@ import (
 	"testing"
 	"time"
 
-	"code.knabel.dev/zirric-lang/zirric/pkg/cavefile"
 	"github.com/go-git/go-billy/v5/memfs"
 	"github.com/tliron/glsp"
 	protocol "github.com/tliron/glsp/protocol_3_16"
+	"github.com/zirric-lang/zirric/pkg/cavefile"
 )
 
 // messageRecorder captures window/showMessage notifications, the only feedback path a generic LSP client (e.g. Helix) actually surfaces to the user for an executeCommand result — unlike window/logMessage, which typically only reaches a log/output channel.
@@ -216,7 +216,7 @@ func buildTestZirricBinary(t *testing.T) string {
 		t.Fatalf("getwd: %v", err)
 	}
 	out := filepath.Join(t.TempDir(), "zirric")
-	cmd := exec.Command("go", "build", "-o", out, "code.knabel.dev/zirric-lang/zirric/cmd/zirric")
+	cmd := exec.Command("go", "build", "-o", out, "github.com/zirric-lang/zirric/cmd/zirric")
 	cmd.Dir = filepath.Join(wd, "..", "..")
 	if output, err := cmd.CombinedOutput(); err != nil {
 		t.Fatalf("build zirric binary: %v\n%s", err, output)

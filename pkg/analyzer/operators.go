@@ -1,8 +1,8 @@
 package analyzer
 
 import (
-	"code.knabel.dev/zirric-lang/zirric/pkg/ast"
-	"code.knabel.dev/zirric-lang/zirric/pkg/token"
+	"github.com/zirric-lang/zirric/pkg/ast"
+	"github.com/zirric-lang/zirric/pkg/token"
 )
 
 // isArithmeticOperator reports whether an operator is one the VM resolves by the types of its operands.

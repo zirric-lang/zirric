@@ -1,4 +1,4 @@
-mod code.knabel.dev.zirric_lang.zirric.co
+mod github.com.zirric_lang.zirric.co
 
 // Runs every body at once and returns every result, in the order the bodies were given.
 fn all(bodies: [fn() -> Result]) -> [Result] {

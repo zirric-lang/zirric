@@ -3,7 +3,7 @@ package vm
 import (
 	"fmt"
 
-	"code.knabel.dev/zirric-lang/zirric/pkg/runtime"
+	"github.com/zirric-lang/zirric/pkg/runtime"
 )
 
 // iterReturnSignal is panicked by op.Return when a `return` inside a makeIterYieldFunc-resumed loop body pops below the resumeBodyUntil currently resuming it, meaning some frame is genuinely returning rather than just finishing a resumed chunk.

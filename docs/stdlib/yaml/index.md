@@ -9,10 +9,10 @@ description: Reading and writing YAML text, and per-field YAML overrides.
 import yaml
 ```
 
-|            |                                                                                                                                                                                                                                                                                                                       |
-| ---------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Module** | `yaml`                                                                                                                                                                                                                                                                                                                |
-| **Source** | [`yaml/attributes.zirr`](https://code.knabel.dev/zirric-lang/zirric/src/branch/main/yaml/attributes.zirr), [`yaml/module-docs.zirr`](https://code.knabel.dev/zirric-lang/zirric/src/branch/main/yaml/module-docs.zirr), [`yaml/yaml.zirr`](https://code.knabel.dev/zirric-lang/zirric/src/branch/main/yaml/yaml.zirr) |
+|            |                                                                                                                                                                                                                                                                                      |
+| ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| **Module** | `yaml`                                                                                                                                                                                                                                                                               |
+| **Source** | [`yaml/attributes.zirr`](https://github.com/zirric-lang/zirric/blob/main/yaml/attributes.zirr), [`yaml/module-docs.zirr`](https://github.com/zirric-lang/zirric/blob/main/yaml/module-docs.zirr), [`yaml/yaml.zirr`](https://github.com/zirric-lang/zirric/blob/main/yaml/yaml.zirr) |
 
 > YAML over the same value tree as JSON.
 

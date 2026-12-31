@@ -3,8 +3,8 @@ package langsrv
 import (
 	"sync"
 
-	"code.knabel.dev/zirric-lang/zirric/pkg/analyzer"
-	"code.knabel.dev/zirric-lang/zirric/pkg/ast"
+	"github.com/zirric-lang/zirric/pkg/analyzer"
+	"github.com/zirric-lang/zirric/pkg/ast"
 )
 
 // analysisEntry holds one module's analysis, run at most once per parse of it.

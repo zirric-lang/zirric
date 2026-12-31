@@ -1,4 +1,4 @@
-mod code.knabel.dev.zirric_lang.zirric.reflect
+mod github.com.zirric_lang.zirric.reflect
 
 // What a module is, as metadata: everything reflection can say about it without reaching into the values it exports.
 // `AnyModule` is the module itself, which members are looked up on; this is what it declared.

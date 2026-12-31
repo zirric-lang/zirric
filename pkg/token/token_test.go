@@ -3,7 +3,7 @@ package token_test
 import (
 	"testing"
 
-	"code.knabel.dev/zirric-lang/zirric/pkg/token"
+	"github.com/zirric-lang/zirric/pkg/token"
 )
 
 func TestLookupIdent(t *testing.T) {

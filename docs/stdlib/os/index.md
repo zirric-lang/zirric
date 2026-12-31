@@ -9,10 +9,10 @@ description: Standard streams, environment, arguments, filesystem, clocks and ra
 import os
 ```
 
-|            |                                                                                                                                                                                                    |
-| ---------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Module** | `os`                                                                                                                                                                                               |
-| **Source** | [`os/module-docs.zirr`](https://code.knabel.dev/zirric-lang/zirric/src/branch/main/os/module-docs.zirr), [`os/shim.zirr`](https://code.knabel.dev/zirric-lang/zirric/src/branch/main/os/shim.zirr) |
+|            |                                                                                                                                                                              |
+| ---------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Module** | `os`                                                                                                                                                                         |
+| **Source** | [`os/module-docs.zirr`](https://github.com/zirric-lang/zirric/blob/main/os/module-docs.zirr), [`os/shim.zirr`](https://github.com/zirric-lang/zirric/blob/main/os/shim.zirr) |
 
 > The only module that talks to the machine.
 

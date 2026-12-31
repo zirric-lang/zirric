@@ -3,9 +3,9 @@ package compiler
 import (
 	"context"
 
-	"code.knabel.dev/zirric-lang/zirric/pkg/ast"
-	"code.knabel.dev/zirric-lang/zirric/pkg/op"
-	"code.knabel.dev/zirric-lang/zirric/pkg/registry"
+	"github.com/zirric-lang/zirric/pkg/ast"
+	"github.com/zirric-lang/zirric/pkg/op"
+	"github.com/zirric-lang/zirric/pkg/registry"
 )
 
 // pendingJump is a JumpIsType whose address is not known yet, kept together with the type it tests so the patched instruction can be rebuilt whole.

@@ -1,7 +1,7 @@
 package runtime
 
 import (
-	"code.knabel.dev/zirric-lang/zirric/pkg/ast"
+	"github.com/zirric-lang/zirric/pkg/ast"
 )
 
 var _ RuntimeValue = SimpleType{}

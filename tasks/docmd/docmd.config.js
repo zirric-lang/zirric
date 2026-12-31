@@ -45,7 +45,7 @@ module.exports = {
   customJs: [],
   editLink: {
     enabled: true,
-    baseUrl: "https://code.knabel.dev/zirric-lang/zirric/_edit/main/docs",
+    baseUrl: "https://github.com/zirric-lang/zirric/edit/main/docs",
     text: "Edit this page"
   },
   plugins: {
@@ -161,7 +161,7 @@ module.exports = {
         },
         {
           title: "Setup Action",
-          path: "https://code.knabel.dev/zirric-lang/setup-action",
+          path: "https://github.com/zirric-lang/setup-action",
           icon: "play",
           external: true
         }
@@ -706,7 +706,7 @@ module.exports = {
     },
     {
       title: "Repository",
-      path: "https://code.knabel.dev/zirric-lang/zirric",
+      path: "https://github.com/zirric-lang/zirric",
       icon: "git-graph",
       external: true
     }

@@ -6,10 +6,10 @@ import (
 	"io/fs"
 	"testing"
 
-	"code.knabel.dev/zirric-lang/zirric/pkg/cavefile"
-	"code.knabel.dev/zirric-lang/zirric/pkg/registry"
-	"code.knabel.dev/zirric-lang/zirric/pkg/registry/embedreg"
-	"code.knabel.dev/zirric-lang/zirric/pkg/version"
+	"github.com/zirric-lang/zirric/pkg/cavefile"
+	"github.com/zirric-lang/zirric/pkg/registry"
+	"github.com/zirric-lang/zirric/pkg/registry/embedreg"
+	"github.com/zirric-lang/zirric/pkg/version"
 )
 
 //go:embed testdata/prelude/*.zirr
@@ -30,8 +30,8 @@ func TestEmbedRegistryDiscoverModules(t *testing.T) {
 
 	provider, err := embedreg.New(
 		cavefile.Package{
-			Name:   "code.knabel.dev.zirric_lang.zirric",
-			Source: "https://code.knabel.dev/zirric-lang/zirric",
+			Name:   "github.com.zirric_lang.zirric",
+			Source: "https://github.com/zirric-lang/zirric",
 		},
 		version.Parse("1.2.3"),
 		embedreg.FSConfig{Name: "prelude", FS: preludeSub},
@@ -48,7 +48,7 @@ func TestEmbedRegistryDiscoverModules(t *testing.T) {
 	if len(pkgs) != 1 {
 		t.Fatalf("expected 1 package, got %d", len(pkgs))
 	}
-	if pkgs[0].Source() != "https://code.knabel.dev/zirric-lang/zirric" {
+	if pkgs[0].Source() != "https://github.com/zirric-lang/zirric" {
 		t.Fatalf("unexpected package source: %s", pkgs[0].Source())
 	}
 	if pkgs[0].Version().String() != "1.2.3" {

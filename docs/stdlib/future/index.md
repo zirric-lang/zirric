@@ -9,10 +9,10 @@ description: Implementations of proposals that have not landed yet.
 import future
 ```
 
-|            |                                                                                                                                                                                                                        |
-| ---------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Module** | `future`                                                                                                                                                                                                               |
-| **Source** | [`future/future.zirr`](https://code.knabel.dev/zirric-lang/zirric/src/branch/main/future/future.zirr), [`future/module-docs.zirr`](https://code.knabel.dev/zirric-lang/zirric/src/branch/main/future/module-docs.zirr) |
+|            |                                                                                                                                                                                                  |
+| ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| **Module** | `future`                                                                                                                                                                                         |
+| **Source** | [`future/future.zirr`](https://github.com/zirric-lang/zirric/blob/main/future/future.zirr), [`future/module-docs.zirr`](https://github.com/zirric-lang/zirric/blob/main/future/module-docs.zirr) |
 
 > Proposals, implemented early and subject to change.
 

@@ -1,9 +1,9 @@
 package langsrv
 
 import (
-	"code.knabel.dev/zirric-lang/zirric/pkg/ast"
 	"github.com/tliron/glsp"
 	protocol "github.com/tliron/glsp/protocol_3_16"
+	"github.com/zirric-lang/zirric/pkg/ast"
 )
 
 const (

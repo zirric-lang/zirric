@@ -26,4 +26,4 @@
 // `plain` is `fit(text, terminal.Plain())`, and exists for tests, which compare text far more often than they compare styles. Because `fit` is pure, each palette is tested with `assert.equal` on strings and no terminal at all.
 //
 // The nine named colors are the terminal's own, so they follow the user's theme. `Rgb` is exact, and ignores it.
-mod code.knabel.dev.zirric_lang.zirric.tui.style
+mod github.com.zirric_lang.zirric.tui.style

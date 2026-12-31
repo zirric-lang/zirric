@@ -2,8 +2,8 @@
 package toolchain
 
 import (
-	"code.knabel.dev/zirric-lang/zirric/pkg/version"
 	mv "github.com/metal-stack/v"
+	"github.com/zirric-lang/zirric/pkg/version"
 )
 
 // developmentVersion stands in for metal-stack/v's default, which instructs whoever builds Zirric rather than whoever runs it.

@@ -5,9 +5,9 @@ import (
 	"strings"
 	"testing"
 
-	"code.knabel.dev/zirric-lang/zirric/pkg/cavefile"
-	"code.knabel.dev/zirric-lang/zirric/pkg/version"
 	"github.com/goccy/go-yaml"
+	"github.com/zirric-lang/zirric/pkg/cavefile"
+	"github.com/zirric-lang/zirric/pkg/version"
 )
 
 func testCavefile() cavefile.Cavefile {
@@ -24,7 +24,7 @@ func testCavefile() cavefile.Cavefile {
 			{Package: cavefile.Package{Name: "io", Source: cavefile.StandardLibrarySource}, Module: "io"},
 			{Package: cavefile.Package{Name: "helpers", Source: "file:///helpers"}},
 			{
-				Package:    cavefile.Package{Name: "zirric", Source: "https://code.knabel.dev/zirric-lang/zirric"},
+				Package:    cavefile.Package{Name: "zirric", Source: "https://github.com/zirric-lang/zirric"},
 				Predicates: []version.Predicate{version.ParsePredicate("latest")},
 			},
 		},

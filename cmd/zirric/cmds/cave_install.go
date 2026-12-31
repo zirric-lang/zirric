@@ -5,9 +5,9 @@ import (
 	"fmt"
 	"io"
 
-	"code.knabel.dev/zirric-lang/zirric/pkg/orchestra"
-	"code.knabel.dev/zirric-lang/zirric/pkg/pkgmanager"
 	"github.com/spf13/cobra"
+	"github.com/zirric-lang/zirric/pkg/orchestra"
+	"github.com/zirric-lang/zirric/pkg/pkgmanager"
 )
 
 func init() {

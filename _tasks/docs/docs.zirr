@@ -5,7 +5,7 @@
 // Every heading, signature, source line and paragraph on a page comes from the module's own sources, read back with `reflect.moduleOf`. A module's own prose lives in `<module>/module-docs.zirr`, a file holding nothing but a `mod` declaration and the comment above it: the first line becomes the page description and the rest its opening paragraphs.
 //
 // The modules are named below rather than discovered through reflect.packages, because this package is the standard library itself: each of its modules is shadowed by the copy the compiler already carries, and reflect.packages deliberately leaves a shadowed module out. Test modules are dropped again in `documented` in case one is ever added to the list by mistake.
-mod code.knabel.dev.zirric_lang.zirric._tasks.docs
+mod github.com.zirric_lang.zirric._tasks.docs
 
 import arrays
 import dicts
@@ -608,7 +608,7 @@ fn outputRoot() -> String {
 
 // The repository the Source links point into, up to and including the branch.
 fn sourceRoot() -> String {
-	strings.trimSuffix(flag("source", "https://code.knabel.dev/zirric-lang/zirric/src/branch/main"), "/")
+	strings.trimSuffix(flag("source", "https://github.com/zirric-lang/zirric/blob/main"), "/")
 }
 
 const root = outputRoot()

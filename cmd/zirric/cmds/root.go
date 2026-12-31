@@ -8,8 +8,8 @@ import (
 	"slices"
 	"strings"
 
-	"code.knabel.dev/zirric-lang/zirric/pkg/diag"
-	"code.knabel.dev/zirric-lang/zirric/pkg/runtime"
+	"github.com/zirric-lang/zirric/pkg/diag"
+	"github.com/zirric-lang/zirric/pkg/runtime"
 
 	"charm.land/lipgloss/v2"
 	"github.com/charmbracelet/colorprofile"

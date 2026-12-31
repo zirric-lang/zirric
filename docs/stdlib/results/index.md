@@ -9,10 +9,10 @@ description: Working with values that may have failed.
 import results
 ```
 
-|            |                                                                                                                                                                                                                              |
-| ---------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Module** | `results`                                                                                                                                                                                                                    |
-| **Source** | [`results/module-docs.zirr`](https://code.knabel.dev/zirric-lang/zirric/src/branch/main/results/module-docs.zirr), [`results/results.zirr`](https://code.knabel.dev/zirric-lang/zirric/src/branch/main/results/results.zirr) |
+|            |                                                                                                                                                                                                        |
+| ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| **Module** | `results`                                                                                                                                                                                              |
+| **Source** | [`results/module-docs.zirr`](https://github.com/zirric-lang/zirric/blob/main/results/module-docs.zirr), [`results/results.zirr`](https://github.com/zirric-lang/zirric/blob/main/results/results.zirr) |
 
 > Helpers for `Result`, and for anything carrying `@AnyResult`.
 

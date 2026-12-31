@@ -6,7 +6,7 @@ import (
 
 	goruntime "runtime"
 
-	"code.knabel.dev/zirric-lang/zirric/pkg/runtime"
+	"github.com/zirric-lang/zirric/pkg/runtime"
 )
 
 type TaskId uint64

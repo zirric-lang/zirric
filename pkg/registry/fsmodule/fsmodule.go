@@ -10,9 +10,9 @@ import (
 	"slices"
 	"strings"
 
-	"code.knabel.dev/zirric-lang/zirric/pkg/registry"
 	"github.com/go-git/go-billy/v5"
 	billyutil "github.com/go-git/go-billy/v5/util"
+	"github.com/zirric-lang/zirric/pkg/registry"
 )
 
 type FSModule struct {

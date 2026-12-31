@@ -1,11 +1,11 @@
-// Cavefile for code.knabel.dev.zirric_lang.zirric
-mod code.knabel.dev.zirric_lang.zirric
+// Cavefile for github.com.zirric_lang.zirric
+mod github.com.zirric_lang.zirric
 
 import cave
 import tasks
 
 @cave.Package()
-@cave.Git("https://code.knabel.dev/zirric-lang/zirric")
+@cave.Git("https://github.com/zirric-lang/zirric")
 @cave.Version("v0.2.2")
 @cave.LanguageVersion("=v0.2.2")
 @cave.Description("Early development, experimental programming language with an implicit but strong and dynamic type system.")
@@ -25,7 +25,7 @@ data GenerateDocs {
 	@tasks.Flag()
 	@tasks.Name("source")
 	@tasks.Help("Repository root the Source links point into, branch included")
-	@Default("https://code.knabel.dev/zirric-lang/zirric/src/branch/main")
+	@Default("https://github.com/zirric-lang/zirric/blob/main")
 	source: String
 }
 
@@ -42,6 +42,6 @@ data GenerateManifest {
 	@tasks.Flag()
 	@tasks.Name("source")
 	@tasks.Help("Repository root the links point into, branch included")
-	@Default("https://code.knabel.dev/zirric-lang/zirric/src/branch/main")
+	@Default("https://github.com/zirric-lang/zirric/blob/main")
 	source: String
 }
