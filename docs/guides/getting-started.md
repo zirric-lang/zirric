@@ -427,7 +427,7 @@ fn writeStatus(out: @io.Writer, code) {
 }
 ```
 
-`fmt.fprintln` writes to a writer such as `os.stdout()`, taking the writer first as every function acting on a capability does, and `fmt.sprint` turns any value into a string; `strings`, `math`, `arrays` and the rest are imported the same way. The [`scripts`](https://code.knabel.dev/zirric-lang/scripts) package, which lives outside the standard library, pairs those functions with standard output for you.
+`fmt.fprintln` writes to a writer such as `os.stdout()`, taking the writer first as every function acting on a capability does, and `fmt.sprint` turns any value into a string; `strings`, `math`, `arrays` and the rest are imported the same way. The [`scripts`](https://github.com/zirric-lang/scripts) package, which lives outside the standard library, pairs those functions with standard output for you.
 
 ## What Zirric avoids
 

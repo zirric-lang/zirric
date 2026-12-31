@@ -20,7 +20,7 @@ import fmt
 
 String interpolation renders a value the same way with no import at all: `"n = \(n)"` is `"n = " + sprint(n)`. Reach for [`sprint`](#sprint) where the call itself is the point — passing it on, or building text a line at a time.
 
-There is no `print` here on purpose: writing needs somewhere to write to. Pass a writer from [`os`](../os/index.md), or use [`scripts`](https://code.knabel.dev/zirric-lang/scripts), a separate package pairing these functions with standard output for you.
+There is no `print` here on purpose: writing needs somewhere to write to. Pass a writer from [`os`](../os/index.md), or use [`scripts`](https://github.com/zirric-lang/scripts), a separate package pairing these functions with standard output for you.
 
 ## Dependencies
 

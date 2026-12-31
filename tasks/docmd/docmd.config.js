@@ -289,7 +289,7 @@ module.exports = {
             },
             {
               title: "Scripts",
-              path: "https://code.knabel.dev/zirric-lang/scripts",
+              path: "https://github.com/zirric-lang/scripts",
               icon: "scroll",
               external: true
             }
