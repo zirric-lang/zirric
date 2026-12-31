@@ -309,3 +309,27 @@ func parseCavefileFromTestdata(t *testing.T) (cavefile.Cavefile, error) {
 	registryFS := memfs.New()
 	return orchestra.ParseCavefile(context.Background(), projectFS, registryFS, "Cavefile")
 }
+
+func TestParseLocalDependencyPaths(t *testing.T) {
+	projectDir, _ := filepath.EvalSymlinks(t.TempDir())
+	elsewhere, _ := filepath.EvalSymlinks(t.TempDir())
+	content := "mod proj\n\nimport cave\n\n@cave.Package()\ndata Proj {\n" +
+		"\t@cave.Local(\"" + filepath.ToSlash(elsewhere) + "\")\n\tabsolute\n" +
+		"\t@cave.Local(\"../sibling\")\n\trelative\n}\n"
+	if err := os.WriteFile(filepath.Join(projectDir, "Cavefile"), []byte(content), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	cave, err := orchestra.ParseCavefile(context.Background(), osfs.New(projectDir), memfs.New(), "Cavefile")
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := map[string]string{
+		"absolute": "file://" + elsewhere,
+		"relative": "file://" + filepath.Join(filepath.Dir(projectDir), "sibling"),
+	}
+	for _, d := range cave.Dependencies {
+		if d.Source != want[d.Name] {
+			t.Errorf("%s source = %q, want %q", d.Name, d.Source, want[d.Name])
+		}
+	}
+}

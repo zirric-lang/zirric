@@ -313,10 +313,15 @@ func (vm *VM) runLoop(taskId TaskId, stopIdx int, resumeDepth int, endIp int) er
 			}
 			dict := make(runtime.Dict)
 
-			for i := 0; i < int(length); i++ {
-				value := vm.pop()
-				key := vm.pop()
-				dict[key] = value
+			// The entries come off the stack last first, and are stored first first so that a repeated key keeps its last value.
+			entries := make([]runtime.RuntimeValue, 2*int(length))
+			for i := len(entries) - 1; i >= 0; i-- {
+				entries[i] = vm.pop()
+			}
+			for i := 0; i < len(entries); i += 2 {
+				if err := dictSet(dict, entries[i], entries[i+1]); err != nil {
+					return err
+				}
 			}
 
 			if err := vm.push(dict); err != nil {
@@ -347,7 +352,17 @@ func (vm *VM) runLoop(taskId TaskId, stopIdx int, resumeDepth int, endIp int) er
 				exports[string(keyName)] = value
 			}
 
-			moduleVal := runtime.MakeModuleValue(info, exports)
+			var variables map[string]runtime.VariableSlot
+			for _, decl := range info.Declarations {
+				if decl.VariableGlobal == nil {
+					continue
+				}
+				if variables == nil {
+					variables = map[string]runtime.VariableSlot{}
+				}
+				variables[decl.Name] = vm.globals[*decl.VariableGlobal]
+			}
+			moduleVal := runtime.MakeModuleValue(info, exports).WithVariables(variables)
 			if err := vm.push(moduleVal); err != nil {
 				return err
 			}
@@ -382,7 +397,10 @@ func (vm *VM) runLoop(taskId TaskId, stopIdx int, resumeDepth int, endIp int) er
 					return err
 				}
 			case runtime.Dict:
-				val, ok := target[index]
+				val, ok, err := dictGet(target, index)
+				if err != nil {
+					return err
+				}
 				if !ok {
 					if err := vm.push(runtime.Void{}); err != nil {
 						return err
@@ -432,15 +450,67 @@ func (vm *VM) runLoop(taskId TaskId, stopIdx int, resumeDepth int, endIp int) er
 				return fmt.Errorf("len is not defined for %s", typeNameOf(val))
 			}
 
-		case op.ArrayAppend:
-			value := vm.pop()
-			arrayVal := vm.pop()
-			array, ok := arrayVal.(runtime.Array)
+		case op.CursorOrJump:
+			other := int(op.ReadUint16(ins[ip:]))
+			collectionIdx := op.ReadUint16(ins[ip+2:])
+			cursorIdx := op.ReadUint16(ins[ip+4:])
+			fr.ip += 6
+			cursor, ok := runtime.MakeCursor(fr.locals[collectionIdx])
 			if !ok {
-				return errWrongType("append", "Array", arrayVal)
+				fr.ip = other
+				break
 			}
-			array = append(array, value)
-			if err := vm.push(array); err != nil {
+			fr.locals[cursorIdx] = cursor
+
+		case op.CursorNext:
+			done := int(op.ReadUint16(ins[ip:]))
+			cursorIdx := op.ReadUint16(ins[ip+2:])
+			bindingIdx := op.ReadUint16(ins[ip+4:])
+			fr.ip += 6
+			cursor, ok := fr.locals[cursorIdx].(runtime.Cursor)
+			if !ok {
+				return fmt.Errorf("compiler bug: local %d holds %T, not a cursor", cursorIdx, fr.locals[cursorIdx])
+			}
+			next, ok := cursor.Next()
+			if !ok {
+				fr.ip = done
+				break
+			}
+			fr.locals[bindingIdx] = next
+
+		case op.ArrayBuilder:
+			if err := vm.push(&runtime.ArrayBuilder{}); err != nil {
+				return err
+			}
+
+		case op.AppendLocal:
+			idx := op.ReadUint16(ins[ip:])
+			fr.ip += 2
+			builder, ok := fr.locals[idx].(*runtime.ArrayBuilder)
+			if !ok {
+				return fmt.Errorf("compiler bug: local %d holds %T, not an array builder", idx, fr.locals[idx])
+			}
+			builder.Items = append(builder.Items, vm.pop())
+
+		case op.ReserveLocal:
+			idx := op.ReadUint16(ins[ip:])
+			fr.ip += 2
+			builder, ok := fr.locals[idx].(*runtime.ArrayBuilder)
+			if !ok {
+				return fmt.Errorf("compiler bug: local %d holds %T, not an array builder", idx, fr.locals[idx])
+			}
+			if cursor, ok := vm.pop().(runtime.Cursor); ok {
+				builder.Reserve(cursor.Len())
+			}
+
+		case op.FinishArray:
+			idx := op.ReadUint16(ins[ip:])
+			fr.ip += 2
+			builder, ok := fr.locals[idx].(*runtime.ArrayBuilder)
+			if !ok {
+				return fmt.Errorf("compiler bug: local %d holds %T, not an array builder", idx, fr.locals[idx])
+			}
+			if err := vm.push(builder.Finish()); err != nil {
 				return err
 			}
 
@@ -467,6 +537,32 @@ func (vm *VM) runLoop(taskId TaskId, stopIdx int, resumeDepth int, endIp int) er
 				return err
 			}
 
+			if err := vm.push(val); err != nil {
+				return err
+			}
+
+		case op.ModuleConst:
+			moduleIdx := op.ReadUint16(ins[ip:])
+			constIdx := op.ReadUint16(ins[ip+2:])
+			fr.ip += 4
+			if _, err := vm.getGlobal(int(moduleIdx), taskId); err != nil {
+				return err
+			}
+			if err := vm.push(vm.constants[constIdx]); err != nil {
+				return err
+			}
+
+		case op.ModuleGlobal:
+			moduleIdx := op.ReadUint16(ins[ip:])
+			memberIdx := op.ReadUint16(ins[ip+2:])
+			fr.ip += 4
+			if _, err := vm.getGlobal(int(moduleIdx), taskId); err != nil {
+				return err
+			}
+			val, err := vm.getGlobal(int(memberIdx), taskId)
+			if err != nil {
+				return err
+			}
 			if err := vm.push(val); err != nil {
 				return err
 			}
@@ -536,7 +632,9 @@ func (vm *VM) runLoop(taskId TaskId, stopIdx int, resumeDepth int, endIp int) er
 				}
 				target[pos] = val
 			case runtime.Dict:
-				target[index] = val
+				if err := dictSet(target, index, val); err != nil {
+					return err
+				}
 			default:
 				return fmt.Errorf("assigning to an index is not defined for %s", typeNameOf(target))
 			}
@@ -622,12 +720,10 @@ func (vm *VM) runLoop(taskId TaskId, stopIdx int, resumeDepth int, endIp int) er
 					return errWrongArgCount("", callee.Arity(), argCount)
 				}
 
-				args := make([]runtime.RuntimeValue, argCount)
-				for i := argCount - 1; i >= 0; i-- {
-					args[i] = vm.pop()
-				}
-
+				// The arguments are lent from the stack instead of copied, which was an allocation on every call: they stay below sp while the extern runs, so nothing it calls back into can overwrite them, and the capacity ends at sp, so an append copies.
+				args := vm.stack[vm.sp-argCount : vm.sp : vm.sp]
 				result, err := vm.callExtern(callee, args)
+				vm.sp -= argCount
 				if err != nil {
 					// Already traced to the line it happened on; repeating the wrapper per level only repeats that line.
 					var traced *RuntimeError
@@ -685,6 +781,9 @@ func (vm *VM) runLoop(taskId TaskId, stopIdx int, resumeDepth int, endIp int) er
 				if err != nil {
 					return err
 				}
+
+			default:
+				return errNotCallable(callee)
 			}
 
 		case op.Debug:
@@ -808,6 +907,11 @@ func (vm *VM) runLoop(taskId TaskId, stopIdx int, resumeDepth int, endIp int) er
 			if err := vm.push(yieldVal); err != nil {
 				return err
 			}
+
+		case op.NoMatch:
+			idx := op.ReadUint16(ins[ip:])
+			fr.ip += 2
+			return errNoCaseMatched(fr.locals[idx])
 
 		case op.CallIterate:
 			argCount := int(op.ReadUint16(ins[ip:]))
@@ -1049,7 +1153,7 @@ func valuesEqual(lhs, rhs runtime.RuntimeValue) bool {
 			return false
 		}
 		for k, v := range lhs {
-			rv, found := rhs[k]
+			rv, found := rhs[dictKey(rhs, k)]
 			if !found || !valuesEqual(v, rv) {
 				return false
 			}

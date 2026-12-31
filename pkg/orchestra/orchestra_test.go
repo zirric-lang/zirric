@@ -4,9 +4,11 @@ import (
 	"context"
 	_ "embed"
 	"errors"
+	"fmt"
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 
 	"code.knabel.dev/zirric-lang/zirric/pkg/ast"
 	"code.knabel.dev/zirric-lang/zirric/pkg/orchestra"
@@ -1291,5 +1293,593 @@ assertEqual(farewell, "bye", "FAIL: top-level var referencing an import")
 	orch := newTestOrchestra(t, projectFS, "project")
 	if err := orch.RunFile(context.Background(), "main.zirr"); err != nil {
 		t.Fatalf("run file: %v", err)
+	}
+}
+
+// TestMainPackageReportsAModuleFailingInsideAFunction is a regression test: a module whose error lay inside a function body left that body's scopes open, and the externs of reflect.packages compiled next were looked up in them, so the error reported was a missing runtime binding instead of the module's own.
+func TestMainPackageReportsAModuleFailingInsideAFunction(t *testing.T) {
+	projectFS := memfs.New()
+	writeFile(t, projectFS, "demo/demo.zirr", `mod demo
+
+fn mark(xs) {
+	return for x <- xs {
+		if x > 1 {
+			return 0
+		} else {
+			x
+		}
+	}
+}
+`)
+	writeFile(t, projectFS, "main.zirr", `mod main
+
+import pkgs = reflect.packages
+
+const project = pkgs.mainPackage()
+`)
+
+	orch := newTestOrchestra(t, projectFS, "project")
+	err := orch.RunFile(context.Background(), "main.zirr")
+	if err == nil {
+		t.Fatal("expected the failing module to be reported")
+	}
+	if msg := err.Error(); !strings.Contains(msg, "module project.demo of this package does not compile") || !strings.Contains(msg, "not allowed in a for expression") {
+		t.Errorf("expected the module's own error, got: %v", err)
+	}
+}
+
+// TestALocalCannotBeReadInItsOwnInitializer is a regression test: the local's slot held nothing while its initializer ran, so a value built from it crashed when printed.
+func TestALocalCannotBeReadInItsOwnInitializer(t *testing.T) {
+	cases := map[string]string{
+		"directly":       "data Box { value }\n\nfn make() {\n\tconst b = Box(b)\n\tb\n}\n",
+		"as a variable":  "fn make() {\n\tvar z = z\n\tz\n}\n",
+		"in an operator": "fn make() {\n\tconst x = x + 1\n\tx\n}\n",
+	}
+	for name, source := range cases {
+		t.Run(name, func(t *testing.T) {
+			projectFS := memfs.New()
+			writeFile(t, projectFS, "main.zirr", "mod main\n\n"+source)
+			err := newTestOrchestra(t, projectFS, "project").RunFile(context.Background(), "main.zirr")
+			if err == nil || !strings.Contains(err.Error(), "used in its own initializer") {
+				t.Errorf("expected the use to be refused, got: %v", err)
+			}
+		})
+	}
+}
+
+// TestALocalClosureCallsItself is a regression test: a closure in a local's initializer captured the local's slot before the closure was stored in it, so calling the local from inside called whatever the slot held before.
+func TestALocalClosureCallsItself(t *testing.T) {
+	projectFS := memfs.New()
+	writeFile(t, projectFS, "main.zirr", `mod main
+
+fn assertEqual(actual, expected, label) {
+	if actual != expected {
+		panic(label)
+	}
+}
+
+fn outer() {
+	const fact = fn(y) { return if y < 2 { 1 } else { fact(y - 1) * y } }
+	var count = fn(n) { if n < 1 { 0 } else { count(n - 1) + 1 } }
+	const nested = fn(n) {
+		const inner = fn(m) { if m < 2 { return 1 } else { return nested(m - 1) * m } }
+		inner(n)
+	}
+	const twice = fn(n) { fact(n) * 2 }
+	assertEqual(fact(5), 120, "FAIL: a const closure must call itself")
+	assertEqual(count(4), 4, "FAIL: a var closure must call itself")
+	assertEqual(nested(5), 120, "FAIL: a closure nested in the initializer must reach it")
+	assertEqual(twice(4), 48, "FAIL: a later closure must see the finished value")
+	count = fn(n) { 42 }
+	assertEqual(count(9), 42, "FAIL: the var must still be assignable")
+}
+outer()
+`)
+	if err := newTestOrchestra(t, projectFS, "project").RunFile(context.Background(), "main.zirr"); err != nil {
+		t.Fatal(err)
+	}
+}
+
+// TestLocalFunctions is a regression test: a function declared in a function body was promoted to its module, so two functions could not each declare one of the same name, and one that captured a value and called itself called the bare function, without its captures.
+func TestLocalFunctions(t *testing.T) {
+	projectFS := memfs.New()
+	writeFile(t, projectFS, "main.zirr", `mod main
+
+fn assertEqual(actual, expected, label) {
+	if actual != expected {
+		panic(label)
+	}
+}
+
+fn a() {
+	fn f() { 1 }
+	f()
+}
+
+fn b() {
+	fn f() { 2 }
+	f()
+}
+
+fn outer(k) {
+	fn fact(n) { if n < 2 { k } else { fact(n - 1) * n } }
+	fn isEven(n) { if n == 0 { true } else { isOdd(n - 1) } }
+	fn isOdd(n) { if n == 0 { false } else { isEven(n - 1) } }
+	fn evenK(n) { if n == 0 { k } else { oddK(n - 1) } }
+	fn oddK(n) { if n == 0 { 0 - k } else { evenK(n - 1) } }
+	var total = 0
+	fn bump(n) {
+		if n < 1 { return total }
+		total = total + k
+		return bump(n - 1)
+	}
+	assertEqual(fact(5), 120 * k, "FAIL: a capturing local function must call itself with its captures")
+	assertEqual(isEven(4), true, "FAIL: local functions must call each other")
+	assertEqual(evenK(3), 0 - k, "FAIL: capturing local functions must call each other with their captures")
+	assertEqual(bump(3), 3 * k, "FAIL: a recursive local function must share the variables it captures")
+	assertEqual(total, 3 * k, "FAIL: the captured variable must be updated")
+}
+
+assertEqual(a(), 1, "FAIL: a's own f")
+assertEqual(b(), 2, "FAIL: b's own f")
+outer(2)
+`)
+	if err := newTestOrchestra(t, projectFS, "project").RunFile(context.Background(), "main.zirr"); err != nil {
+		t.Fatal(err)
+	}
+}
+
+func TestACapturingLocalFunctionIsDeclaredBeforeItsUse(t *testing.T) {
+	projectFS := memfs.New()
+	writeFile(t, projectFS, "main.zirr", "mod main\n\nfn outer(k) {\n\tconst r = g()\n\tfn g() { k }\n\tr\n}\n")
+	err := newTestOrchestra(t, projectFS, "project").RunFile(context.Background(), "main.zirr")
+	if err == nil || !strings.Contains(err.Error(), "used before its declaration") {
+		t.Errorf("expected the early use to be refused, got: %v", err)
+	}
+}
+
+// TestCallingAValueThatIsNoFunctionFails is a regression test: the call left its arguments on the stack as its result instead of failing.
+func TestCallingAValueThatIsNoFunctionFails(t *testing.T) {
+	projectFS := memfs.New()
+	writeFile(t, projectFS, "main.zirr", "mod main\n\nfn nothing() {}\nfn pick(x) { x }\nconst v = pick(nothing())\nconst r = v(1)\n")
+	err := newTestOrchestra(t, projectFS, "project").RunFile(context.Background(), "main.zirr")
+	if err == nil || !strings.Contains(err.Error(), "Void cannot be called") {
+		t.Errorf("expected the call to fail, got: %v", err)
+	}
+}
+
+func TestALocalFunctionIsNotVisibleOutsideItsFunction(t *testing.T) {
+	projectFS := memfs.New()
+	writeFile(t, projectFS, "main.zirr", "mod main\n\nfn a() {\n\tfn hidden() { 1 }\n\thidden()\n}\n\nfn b() { hidden() }\n")
+	err := newTestOrchestra(t, projectFS, "project").RunFile(context.Background(), "main.zirr")
+	if err == nil || !strings.Contains(err.Error(), "hidden") {
+		t.Errorf("expected hidden to be unknown outside a, got: %v", err)
+	}
+}
+
+// TestASwitchExpressionWithoutAMatchFails is a regression test for #209: with no case for its value and no _ case, a switch expression pushed nothing, and the VM panicked on the empty stack.
+func TestASwitchExpressionWithoutAMatchFails(t *testing.T) {
+	projectFS := memfs.New()
+	writeFile(t, projectFS, "main.zirr", `mod main
+
+fn kind(x) {
+	const k = switch x {
+	case is String:
+		"s"
+	case is Int:
+		"i"
+	}
+	k
+}
+
+if kind(1) != "i" {
+	panic("FAIL: the last case must still give its value")
+}
+const missing = kind(true)
+`)
+	err := newTestOrchestra(t, projectFS, "project").RunFile(context.Background(), "main.zirr")
+	if err == nil || !strings.Contains(err.Error(), "no case matched") {
+		t.Errorf("expected the unmatched switch to fail, got: %v", err)
+	}
+}
+
+// TestAnArrayCannotBeADictKey is a regression test for #210: a Dict is a Go map, and an Array key crashed zirric with a Go panic instead of failing.
+func TestAnArrayCannotBeADictKey(t *testing.T) {
+	cases := map[string]string{
+		"written":      "var d = [:]\nd[[1, 2]] = \"arr\"\n",
+		"in a literal": "const d = [[1]: 2]\n",
+		"read":         "const d = [\"a\": 1]\nconst v = d[[1]]\n",
+	}
+	for name, source := range cases {
+		t.Run(name, func(t *testing.T) {
+			projectFS := memfs.New()
+			writeFile(t, projectFS, "main.zirr", "mod main\n\n"+source)
+			err := newTestOrchestra(t, projectFS, "project").RunFile(context.Background(), "main.zirr")
+			if err == nil || !strings.Contains(err.Error(), "Array cannot be a key of a Dict") {
+				t.Errorf("expected the key to be refused, got: %v", err)
+			}
+		})
+	}
+}
+
+// TestADataValueIsADictKeyByValue is a regression test for #210: a data key was found only by the very value it was stored with.
+func TestADataValueIsADictKeyByValue(t *testing.T) {
+	projectFS := memfs.New()
+	writeFile(t, projectFS, "main.zirr", `mod main
+
+data P { v }
+data Q { v }
+
+var d = [:]
+d[P(1)] = "a"
+if d[P(1)] != "a" {
+	panic("FAIL: an equal data value must find the entry")
+}
+if d[Q(1)] != void || d[P(2)] != void {
+	panic("FAIL: another type or other fields must not find it")
+}
+d[P(1)] = "b"
+if len(d) != 1 || d[P(1)] != "b" {
+	panic("FAIL: storing under an equal data value must replace the entry")
+}
+if [P(1): 1] != [P(1): 1] || [P(1): 1] == [P(2): 1] {
+	panic("FAIL: dicts with data keys must compare by value")
+}
+
+// A Dict keeps its own copy of a data key, so changing the value it was stored with, or a key handed out by keys(), leaves the entry alone.
+const k = P(1)
+var held = [k: "first"]
+held[P(2)] = "second"
+k.v = 2
+for key <- held.keys() {
+	key.v = 3
+}
+if held[P(1)] != "first" || held[P(2)] != "second" || held[k] != "second" || len(held) != 2 {
+	panic("FAIL: a changed data value must not change the entry it was stored under")
+}
+`)
+	if err := newTestOrchestra(t, projectFS, "project").RunFile(context.Background(), "main.zirr"); err != nil {
+		t.Fatal(err)
+	}
+}
+
+// TestADataValueIsNotEqualToItsString is a regression test for #196: a data value used to be compared as the string it prints as.
+func TestADataValueIsNotEqualToItsString(t *testing.T) {
+	projectFS := memfs.New()
+	writeFile(t, projectFS, "main.zirr", `mod main
+
+data P { v }
+
+if P(1) == "P(1)" || [P(1)] == ["P(1)"] {
+	panic("FAIL: a data value must not equal its string")
+}
+`)
+	if err := newTestOrchestra(t, projectFS, "project").RunFile(context.Background(), "main.zirr"); err != nil {
+		t.Fatal(err)
+	}
+}
+
+// TestARepeatedDictKeyKeepsItsLastValue is a regression test: the entries of a dict literal were stored last first, so the first of two equal keys won.
+func TestARepeatedDictKeyKeepsItsLastValue(t *testing.T) {
+	projectFS := memfs.New()
+	writeFile(t, projectFS, "main.zirr", `mod main
+
+data P { v }
+
+if ["a": "x", "a": "y"]["a"] != "y" || [P(1): "x", P(1): "y"][P(1)] != "y" {
+	panic("FAIL: the last of two equal keys must win")
+}
+`)
+	if err := newTestOrchestra(t, projectFS, "project").RunFile(context.Background(), "main.zirr"); err != nil {
+		t.Fatal(err)
+	}
+}
+
+// TestALocalInAForExpressionBodyIsInitializedLikeAnyOther is a regression test: a for expression compiled its body's declarations on a path of its own, which knew neither self-capturing closures nor a self-read.
+func TestALocalInAForExpressionBodyIsInitializedLikeAnyOther(t *testing.T) {
+	projectFS := memfs.New()
+	writeFile(t, projectFS, "main.zirr", `mod main
+
+const fs = for i <- [1, 2] { const f = fn(n) { if n == 0 { 7 + i } else { f(n - 1) } }; f }
+if fs[0](2) != 8 || fs[1](3) != 9 {
+	panic("FAIL: a closure in a for body must call itself")
+}
+const gs = for i <- [1] { var c = i; const g = fn() { c = c + 10; c }; g }
+gs[0]()
+if gs[0]() != 21 {
+	panic("FAIL: a captured var in a for body must keep its value between calls")
+}
+`)
+	if err := newTestOrchestra(t, projectFS, "project").RunFile(context.Background(), "main.zirr"); err != nil {
+		t.Fatal(err)
+	}
+
+	projectFS = memfs.New()
+	writeFile(t, projectFS, "main.zirr", "mod main\n\nconst ys = for i <- [1] { const z = [z]; z }\n")
+	err := newTestOrchestra(t, projectFS, "project").RunFile(context.Background(), "main.zirr")
+	if err == nil || !strings.Contains(err.Error(), "used in its own initializer") {
+		t.Errorf("expected the self-read to be refused, got: %v", err)
+	}
+}
+
+// The locals of a for expression's body live in a table of their own, which the frame did not count, so temporaries of an outer loop were placed in the slots of an inner loop's locals.
+func TestNestedForExpressionsKeepEachLoopsState(t *testing.T) {
+	projectFS := memfs.New()
+	writeFile(t, projectFS, "main.zirr", `mod main
+
+fn check(actual, expected, label) {
+	if "\(actual)" != expected {
+		panic("FAIL: \(label): got \(actual), expected \(expected)")
+	}
+}
+
+fn digits(xs) {
+	return for a <- xs { for b <- xs { for c <- xs { for d <- xs { a * 1000 + b * 100 + c * 10 + d } } } }
+}
+check(digits([1, 2]), "[[[[1111, 1112], [1121, 1122]], [[1211, 1212], [1221, 1222]]], [[[2111, 2112], [2121, 2122]], [[2211, 2212], [2221, 2222]]]]", "in a function")
+
+fn withLocals(xs) {
+	const base = 7
+	return for a <- xs {
+		const s = a * 2
+		for b <- xs {
+			const t = b + s
+			for c <- xs {
+				const f = fn() { t + c + base }
+				f()
+			}
+		}
+	}
+}
+check(withLocals([1, 2]), "[[[11, 12], [12, 13]], [[13, 14], [14, 15]]]", "with locals and closures")
+
+const before = 1
+const global = for a <- [1, 2] { for b <- [3] { for c <- [5] { a + b + c } } }
+check(global, "[[[9]], [[10]]]", "in a constant")
+var mutable = for a <- [1, 2] { for b <- [3] { for c <- [5] { a * b * c } } }
+check(mutable, "[[[15]], [[30]]]", "in a variable")
+check(for a <- [1, 2] { for b <- [3] { for c <- [5] { a - b - c } } }, "[[[-7]], [[-6]]]", "in a statement")
+`)
+	if err := newTestOrchestra(t, projectFS, "project").RunFile(context.Background(), "main.zirr"); err != nil {
+		t.Fatal(err)
+	}
+}
+
+// Each for expression with its own loop for an Array compiles its body twice, so only the outer ones get one: nesting doubled the code at every level.
+func TestDeeplyNestedForExpressionsCompileInLinearSize(t *testing.T) {
+	const depth = 30
+	var loops, closing strings.Builder
+	for i := range depth {
+		fmt.Fprintf(&loops, "for x%d <- xs { ", i)
+		closing.WriteString(" }")
+	}
+	projectFS := memfs.New()
+	writeFile(t, projectFS, "main.zirr", `mod main
+
+fn nested(xs) {
+	return `+loops.String()+`x0 + x`+fmt.Sprint(depth-1)+closing.String()+`
+}
+if "\(nested([1]))" != "`+strings.Repeat("[", depth)+"2"+strings.Repeat("]", depth)+`" {
+	panic("FAIL: deep nesting, got \(nested([1]))")
+}
+
+fn skipping(xs) {
+	return for a <- xs { for b <- xs { for c <- xs { for d <- [1, 2, 3, 4, 5] {
+		if d == 2 { continue }
+		if d == 4 { break }
+		a + b + c + d
+	} } } }
+}
+if "\(skipping([0]))" != "[[[[1, 3]]]]" {
+	panic("FAIL: continue and break past the Array loop's depth, got \(skipping([0]))")
+}
+if "\(for a <- [1] { for b <- [1] { for c <- [1] { for x <- "ab" { x } } } })" != "[[[['a', 'b']]]]" {
+	panic("FAIL: a String past the Array loop's depth")
+}
+`)
+	done := make(chan error, 1)
+	go func() { done <- newTestOrchestra(t, projectFS, "project").RunFile(context.Background(), "main.zirr") }()
+	select {
+	case err := <-done:
+		if err != nil {
+			t.Fatal(err)
+		}
+	case <-time.After(10 * time.Second):
+		t.Fatalf("%d nested for expressions did not compile and run within 10s", depth)
+	}
+}
+
+// An assignment in a for expression's body changes its variable and adds nothing to the result; it used to be a syntax error, or "not allowed in a for expression" inside an if.
+func TestAForExpressionBodyCanAssign(t *testing.T) {
+	projectFS := memfs.New()
+	writeFile(t, projectFS, "main.zirr", `mod main
+
+fn check(actual, expected, label) {
+	if "\(actual)" != expected {
+		panic("FAIL: \(label): got \(actual), expected \(expected)")
+	}
+}
+
+data Box { value }
+
+var seen = 0
+const counts = ["a": 0]
+const box = Box(0)
+
+fn run(xs) {
+	var found = false
+	var total = 0
+	const out = for x <- xs {
+		var local = x
+		local *= 10
+		seen += 1
+		counts["a"] = counts["a"] + x
+		box.value = x
+		total += x
+		if x > 1 {
+			found = true
+		}
+		switch x {
+		case 2:
+			total -= 1
+			continue
+		case _:
+			local + total
+		}
+	}
+	return [out, found, total]
+}
+check(run([1, 2, 3]), "[[11, 35], true, 5]", "locals, outer vars, members and indexes")
+check("\(seen) \(counts) \(box.value)", "3 [\"a\": 6] 3", "globals, dict entries and fields")
+
+fn captured(xs) {
+	var count = 0
+	const read = fn() { count }
+	return for x <- xs { count += x; read() }
+}
+check(captured([1, 2, 3]), "[1, 3, 6]", "a var a closure captures")
+
+var sum = 0
+const deep = for a <- [1, 2] { for b <- [1] { for c <- [1] { for d <- [1, 2] { sum += a * d; sum } } } }
+check("\(deep) \(sum)", "[[[[1, 3]]], [[[5, 9]]]] 9", "past the Array loop's depth")
+`)
+	if err := newTestOrchestra(t, projectFS, "project").RunFile(context.Background(), "main.zirr"); err != nil {
+		t.Fatal(err)
+	}
+
+	projectFS = memfs.New()
+	writeFile(t, projectFS, "main.zirr", "mod main\n\nconst c = 1\nconst ys = for x <- [1] { c = 2; x }\n")
+	err := newTestOrchestra(t, projectFS, "project").RunFile(context.Background(), "main.zirr")
+	if err == nil || !strings.Contains(err.Error(), "cannot assign to a constant") {
+		t.Errorf("expected an assignment to a constant to be refused, got: %v", err)
+	}
+}
+
+// Arrays and Strings are walked with a cursor instead of an Int index or a call into @Iterable per element; what a loop sees must not change.
+func TestLoopsOverArraysAndStringsWalkTheSameElements(t *testing.T) {
+	projectFS := memfs.New()
+	writeFile(t, projectFS, "main.zirr", `mod main
+
+import strings
+
+fn check(actual, expected, label) {
+	if "\(actual)" != expected {
+		panic("FAIL: \(label): got \(actual), expected \(expected)")
+	}
+}
+
+const s = "aé€😀\x00z\xff\xe2\x82!"
+check(for c <- s { c } == s.chars(), "true", "a String yields what chars() does, invalid bytes included")
+check(for c <- "" { c }, "[]", "an empty String")
+check(for x <- [] { x }, "[]", "an empty Array")
+
+var xs = [1, 2, 3]
+check(for x <- xs { xs[2] = 30; x }, "[1, 2, 30]", "a change to an element not yet reached")
+
+var out = ""
+for c <- "hello" {
+	if c == 'l' { continue }
+	if c == 'o' { break }
+	out = out + strings.from(c)
+}
+check(out, "he", "continue and break over a String")
+
+var sum = 0
+for x <- [1, 2, 3, 4] {
+	if x == 2 { continue }
+	if x == 4 { break }
+	sum += x
+}
+check(sum, "4", "continue and break over an Array")
+
+const evens = for x <- [1, 2, 3, 4, 5, 6] { if x % 2 == 0 { x } else { continue } }
+const a = append(evens, 100)
+const b = append(evens, 200)
+check("\(evens) \(a) \(b)", "[2, 4, 6] [2, 4, 6, 100] [2, 4, 6, 200]", "appending to a result twice")
+
+check(for c <- "ab" { for d <- "xy" { "\(c)\(d)" } }, "[[\"ax\", \"ay\"], [\"bx\", \"by\"]]", "nested Strings")
+const fs = for c <- "ab" { fn() { c } }
+check("\(fs[0]()) \(fs[1]())", "a b", "closures over the binding")
+check(for p <- ["k": 1] { p }, "[Pair(\"k\", 1)]", "a Dict still goes through @Iterable")
+check(for x <- [1, 2] { x; x * 10 }, "[1, 10, 2, 20]", "more values than elements")
+`)
+	if err := newTestOrchestra(t, projectFS, "project").RunFile(context.Background(), "main.zirr"); err != nil {
+		t.Fatal(err)
+	}
+}
+
+// A function an imported module exports is read from the constant pool rather than looked up by name, and the module's top-level code must still run before the first such read.
+func TestReadingAModulesFunctionInitializesTheModuleFirst(t *testing.T) {
+	projectFS := memfs.New()
+	writeFile(t, projectFS, "lib/lib.zirr", `mod lib
+
+var counter = 0
+counter = 5
+
+fn read() { counter }
+data Box { value }
+`)
+	writeFile(t, projectFS, "main.zirr", `mod main
+
+import project.lib
+import other = project.lib
+
+fn check(actual, expected, label) {
+	if "\(actual)" != expected {
+		panic("FAIL: \(label): got \(actual), expected \(expected)")
+	}
+}
+
+check(lib.read(), "5", "the module's statements ran before its function was read")
+check(other.Box(1).value, "1", "a type through an aliased import")
+check(lib.counter, "5", "a variable after the statement that set it")
+const read = lib.read
+check(read == other.read, "true", "both imports give the same function")
+
+data Reader { read }
+fn shadowed(lib) { lib.read }
+check(shadowed(Reader(3)), "3", "a parameter shadowing the import")
+`)
+	if err := newTestOrchestra(t, projectFS, "project").RunFile(context.Background(), "main.zirr"); err != nil {
+		t.Fatal(err)
+	}
+}
+
+// A variable a module exports is the variable itself wherever it is read from, not a copy taken when the module was first loaded.
+func TestAModulesVariableReadsTheSameEverywhere(t *testing.T) {
+	projectFS := memfs.New()
+	writeFile(t, projectFS, "lib/lib.zirr", `mod lib
+
+var counter = 0
+const start = counter + 100
+
+fn bump() { counter += 1 }
+fn get() { counter }
+`)
+	writeFile(t, projectFS, "main.zirr", `mod main
+
+import project.lib
+import project.lib { counter, start }
+import reflect
+
+fn check(actual, expected, label) {
+	if "\(actual)" != expected {
+		panic("FAIL: \(label): got \(actual), expected \(expected)")
+	}
+}
+
+const m = lib
+check("\(lib.counter) \(counter) \(m.counter)", "0 0 0", "before any change")
+lib.bump()
+lib.bump()
+check(lib.get(), "2", "through a function of the module")
+check(lib.counter, "2", "through the import")
+check(counter, "2", "through a member import")
+check(m.counter, "2", "through the module as a value")
+check(fn() { lib.counter }(), "2", "through the import in a closure")
+check("\(lib.start) \(start)", "100 100", "a constant keeps the value it was declared with")
+`)
+	if err := newTestOrchestra(t, projectFS, "project").RunFile(context.Background(), "main.zirr"); err != nil {
+		t.Fatal(err)
 	}
 }

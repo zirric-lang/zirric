@@ -86,3 +86,38 @@ func TestCallFunctionWithPartiallyAppliedFunction(t *testing.T) {
 	}
 	testExpectedValue(t, 5, result)
 }
+
+// An extern's arguments are lent from the stack: calling back into Zirric must not overwrite them, and appending to them must not write past them.
+func TestExternArgumentsSurviveACallBack(t *testing.T) {
+	bytecode, drive := compileFunction(t, `fn drive(ext, f) { return ext(f, 10, 20) + 1 }
+fn busy(n) { return [n, n + 1, n + 2, [n, n, n][1] * 2][3] + busy2(n) }
+fn busy2(n) { return [1, 2, 3, 4, 5, 6, 7, 8][7] * n }`, "drive")
+	machine := vm.New(bytecode)
+	if err := machine.Run(); err != nil {
+		t.Fatalf("run: %v", err)
+	}
+	busy := bytecode.Constants[0]
+	for _, c := range bytecode.Constants {
+		if fn, ok := c.(*runtime.CompiledFunction); ok && fn.Symbol != nil && fn.Symbol.Name == "busy" {
+			busy = fn
+		}
+	}
+
+	native := runtime.MakeNativeFunc("native", 3, func(caller runtime.VMCaller, args []runtime.RuntimeValue) (runtime.RuntimeValue, error) {
+		if cap(args) != len(args) {
+			t.Errorf("args can grow into the stack: len %d, cap %d", len(args), cap(args))
+		}
+		called, err := caller.CallFunction(args[0], runtime.Int(5))
+		if err != nil {
+			return nil, err
+		}
+		a, b := args[1].(runtime.Int), args[2].(runtime.Int)
+		return called.(runtime.Int) + a + b, nil
+	})
+	result, err := machine.CallFunction(drive, native, busy)
+	if err != nil {
+		t.Fatalf("call function: %v", err)
+	}
+	// busy(5) is 10 + 40, then 10 + 20 from the arguments read after it ran, then drive adds 1.
+	testExpectedValue(t, 81, result)
+}

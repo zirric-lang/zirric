@@ -68,6 +68,7 @@ const (
 	COLON       TokenType = ":"
 	DOT         TokenType = "."
 	COMMA       TokenType = ","
+	SEMICOLON   TokenType = ";"
 	LPAREN      TokenType = "("
 	RPAREN      TokenType = ")"
 	LBRACE      TokenType = "{"

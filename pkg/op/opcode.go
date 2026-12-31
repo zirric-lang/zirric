@@ -17,7 +17,6 @@ const (
 	SetField
 	SetIndex
 	Len
-	ArrayAppend
 
 	// does not consume, just assert top value's type
 	AssertType
@@ -103,6 +102,27 @@ const (
 	MakeIterYield
 	// CallIterate reentrantly calls the `iterate` function (top of stack) with 2 args, unlike Call.
 	CallIterate
+
+	// NoMatch fails a switch expression none of whose cases matched the value in its local operand.
+	NoMatch
+
+	// CursorOrJump stores a cursor over the Array or String in its collection local into its cursor local, for CursorNext to walk, or jumps to its address for any other value.
+	CursorOrJump
+	// CursorNext stores the next element of the cursor in its local operand into the binding local, or jumps to its address when there is none left.
+	CursorNext
+	// ArrayBuilder pushes an empty collector for the values of a for expression.
+	ArrayBuilder
+	// AppendLocal appends the value on top of the stack to the collector in its local operand.
+	AppendLocal
+	// FinishArray pushes the Array the collector in its local operand has collected.
+	FinishArray
+	// ReserveLocal pops a cursor and makes room for as many values as it walks in the collector in its local operand.
+	ReserveLocal
+
+	// ModuleConst pushes a constant a module exports, initializing the module in its global operand first exactly as reading that global would.
+	ModuleConst
+	// ModuleGlobal pushes a variable or constant a module exports from its global slot, initializing the module in its first operand first.
+	ModuleGlobal
 )
 
 var definitions = map[Opcode]*Definition{
@@ -116,12 +136,11 @@ var definitions = map[Opcode]*Definition{
 	Dict:   {"dict", []int{}},
 	Module: {"module", []int{2}},
 
-	GetIndex:    {"getindex", []int{}},
-	GetField:    {"getfield", []int{2}}, // name id
-	SetField:    {"setfield", []int{2}}, // name id; stack: [..., val, obj] — pops obj then val
-	SetIndex:    {"setindex", []int{}},  // stack: [..., val, target, index] — pops index, target, val
-	Len:         {"len", []int{}},
-	ArrayAppend: {"arrayappend", []int{}},
+	GetIndex: {"getindex", []int{}},
+	GetField: {"getfield", []int{2}}, // name id
+	SetField: {"setfield", []int{2}}, // name id; stack: [..., val, obj] — pops obj then val
+	SetIndex: {"setindex", []int{}},  // stack: [..., val, target, index] — pops index, target, val
+	Len:      {"len", []int{}},
 
 	AssertType: {"asserttype", []int{2}}, // type id
 
@@ -176,4 +195,14 @@ var definitions = map[Opcode]*Definition{
 
 	MakeIterYield: {"makeiteryield", []int{2, 2, 2}}, // binding local, body start ip, body end ip
 	CallIterate:   {"calliterate", []int{2}},         // arg count (always 2: value, yield)
+	NoMatch:       {"nomatch", []int{2}},             // local holding the switched value
+
+	CursorOrJump: {"cursororjump", []int{2, 2, 2}}, // address for any other value, collection local, cursor local
+	CursorNext:   {"cursornext", []int{2, 2, 2}},   // address when done, cursor local, binding local
+	ArrayBuilder: {"arraybuilder", []int{}},
+	AppendLocal:  {"appendlocal", []int{2}},     // collector local
+	FinishArray:  {"finisharray", []int{2}},     // collector local
+	ReserveLocal: {"reservelocal", []int{2}},    // collector local
+	ModuleConst:  {"moduleconst", []int{2, 2}},  // module global, const id
+	ModuleGlobal: {"moduleglobal", []int{2, 2}}, // module global, member global
 }

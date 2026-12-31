@@ -8,6 +8,8 @@ import (
 
 var _ CallableRuntimeValue = &ExternFunc{}
 
+// ExternFuncImpl implements an extern function.
+// args is only lent for the length of the call: the VM reuses its memory afterwards, so an implementation must not keep the slice, or a slice of it, in a value it returns, a closure or a routine. Copy what has to outlive the call; the values themselves may be kept.
 type ExternFuncImpl func(caller VMCaller, args []RuntimeValue) (RuntimeValue, error)
 
 type ExternFunc struct {

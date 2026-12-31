@@ -1,8 +1,11 @@
 package compiler
 
 import (
+	"context"
+
 	"code.knabel.dev/zirric-lang/zirric/pkg/ast"
 	"code.knabel.dev/zirric-lang/zirric/pkg/op"
+	"code.knabel.dev/zirric-lang/zirric/pkg/registry"
 )
 
 // pendingJump is a JumpIsType whose address is not known yet, kept together with the type it tests so the patched instruction can be rebuilt whole.
@@ -51,6 +54,9 @@ func (c *Compiler) compilePostfixChain(expr ast.Expr) error {
 func (c *Compiler) compileChainLink(expr ast.Expr) error {
 	switch node := expr.(type) {
 	case *ast.ExprMemberAccess:
+		if done, err := c.compileModuleMember(node); done || err != nil {
+			return err
+		}
 		if err := c.compileChainTarget(node.Target); err != nil {
 			return err
 		}
@@ -198,4 +204,71 @@ func (c *Compiler) compileFallbackOperator(node *ast.ExprOperatorBinary, access 
 
 	c.changeOperand(unwrapped, len(c.currentInstructions()))
 	return nil
+}
+
+// compileModuleMember reads what an imported module exports without looking it up by name in the module value: a function, type, attribute or extern from the constant pool, a variable or constant from its global slot.
+// It reports false for any other access, which is compiled as a field read.
+func (c *Compiler) compileModuleMember(node *ast.ExprMemberAccess) (bool, error) {
+	if node.Access() != ast.MemberAccessPlain {
+		return false, nil
+	}
+	ident, ok := node.Target.(*ast.ExprIdentifier)
+	if !ok {
+		return false, nil
+	}
+	symbol := ident.Symbol
+	if symbol == nil {
+		if symbols := c.currentSymbols(); symbols != nil {
+			symbol = symbols.LookupIdentifier(ident.Name)
+		}
+	}
+	if symbol == nil {
+		return false, nil
+	}
+	imported := symbol.Original()
+	decl, ok := imported.Decl.(*ast.DeclImport)
+	if !ok || imported.GlobalId == nil {
+		return false, nil
+	}
+	return c.emitModuleMember(decl.ModuleName.URI(), *imported.GlobalId, node.Property.Value)
+}
+
+// emitModuleMember emits the read of the member name of the module in moduleGlobal, initializing the module first exactly as reading its global would, so its top-level code has run.
+// A variable is read from its slot rather than from the module value, so a change the module makes to it is seen.
+func (c *Compiler) emitModuleMember(moduleURI registry.LogicalURI, moduleGlobal int, name string) (bool, error) {
+	if c.resolver == nil {
+		return false, nil
+	}
+	module, err := c.resolver.ResolveModule(context.Background(), moduleURI)
+	if err != nil || module == nil || module.Symbols == nil {
+		return false, nil
+	}
+	member := module.Symbols.Symbols[name]
+	if member == nil || member.Decl == nil || member.Decl.ExportScope() != ast.ExportScopePublic {
+		return false, nil
+	}
+	member = member.Original()
+	var ins op.Opcode
+	var operand *int
+	switch member.Decl.(type) {
+	case *ast.DeclFunc, *ast.DeclData, *ast.DeclUnion, *ast.DeclExternFunc, *ast.DeclExternType, *ast.DeclExternValue, *ast.DeclAttr:
+		ins, operand = op.ModuleConst, member.ConstantId
+	case *ast.DeclVariable, *ast.DeclConstant:
+		ins, operand = op.ModuleGlobal, member.GlobalId
+	default:
+		return false, nil
+	}
+	if operand == nil {
+		return false, nil
+	}
+	if err := c.compileModuleIfNeeded(moduleURI, moduleGlobal); err != nil {
+		return false, err
+	}
+	if ins == op.ModuleConst {
+		c.ensureConstantSlot(*operand)
+	} else {
+		c.ensureGlobalSlot(*operand)
+	}
+	c.emit(ins, moduleGlobal, *operand)
+	return true, nil
 }

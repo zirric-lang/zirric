@@ -74,7 +74,7 @@ The runner finds tests through [`reflect`](../../reflect/index.md): it walks the
 
 ### `discover` {#discover}
 
-<small>`tests/runner/runner.zirr:85`</small>
+<small>`tests/runner/runner.zirr:90`</small>
 
 ```zirric
 fn discover(module: AnyModule) -> [tests.TestCase]
@@ -86,7 +86,7 @@ Every @tests.Test function declared in module, as runnable cases.
 
 ### `discoverAll` {#discoverall}
 
-<small>`tests/runner/runner.zirr:99`</small>
+<small>`tests/runner/runner.zirr:104`</small>
 
 ```zirric
 fn discoverAll(modules: [AnyModule]) -> [tests.TestCase]
@@ -98,7 +98,7 @@ Every @tests.Test function declared in any of modules, as runnable cases.
 
 ### `discoverWhere` {#discoverwhere}
 
-<small>`tests/runner/runner.zirr:111`</small>
+<small>`tests/runner/runner.zirr:116`</small>
 
 ```zirric
 fn discoverWhere(predicate: fn(String) -> Bool) -> [tests.TestCase]
@@ -124,7 +124,7 @@ This is the primitive the entry points below build on: it executes exactly the c
 
 ### `runNamed` {#runnamed}
 
-<small>`tests/runner/runner.zirr:155`</small>
+<small>`tests/runner/runner.zirr:160`</small>
 
 ```zirric
 fn runNamed(names: [String]) -> tests.TestReport
@@ -138,7 +138,7 @@ Exits with a non-zero status when any selected test failed.
 
 ### `runT` {#runt}
 
-<small>`tests/runner/runner.zirr:148`</small>
+<small>`tests/runner/runner.zirr:153`</small>
 
 ```zirric
 fn runT() -> tests.TestReport
@@ -151,7 +151,7 @@ Both a `foo/_t` submodule and a sibling module named `foo_t` match.
 
 ### `runWhere` {#runwhere}
 
-<small>`tests/runner/runner.zirr:138`</small>
+<small>`tests/runner/runner.zirr:143`</small>
 
 ```zirric
 fn runWhere(predicate: fn(String) -> Bool) -> tests.TestReport

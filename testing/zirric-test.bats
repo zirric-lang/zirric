@@ -54,3 +54,13 @@ teardown() {
   [[ "$output" == *"unparsable.thing._t"* ]]
   [[ "$output" == *"does not compile"* ]]
 }
+
+@test "test fails a test that returns no Result by name, and runs the others" {
+  # The runner used to stop at such a test with an error inside itself, naming neither the test nor the rest.
+  setup_fixture "$BATS_TEST_DIRNAME/zirric-test-fixtures/noresult"
+
+  run_zirric test
+  [ "$status" -ne 0 ]
+  [[ "$output" == *"noresult.thing._t.testDiscardsTheAssert did not return a Result, got void"* ]]
+  [[ "$output" == *"ok 2 noresult.thing._t.testPasses"* ]]
+}

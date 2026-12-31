@@ -37,6 +37,11 @@ func (dv *DataValue) Inspect() string {
 		if i > 0 {
 			b.WriteString(", ")
 		}
+		// A field holding nothing comes from a compiler fault, and printing it must still describe the value rather than crash.
+		if v == nil {
+			b.WriteString(TypeName(nil))
+			continue
+		}
 		b.WriteString(v.Inspect())
 	}
 	b.WriteByte(')')

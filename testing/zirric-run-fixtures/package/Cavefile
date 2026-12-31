@@ -1,0 +1,6 @@
+mod app
+
+import cave
+
+@cave.Package()
+data App {}

@@ -7,6 +7,10 @@ description: Release history of the Zirric programming language.
 
 ::: changelog
 
+== v0.3.0-next
+
+A `(` or `[` starting a line begins a new expression, and fixes for bugs found while building hang. [Full release notes →](/changelog/v0.3.0)
+
 == v0.2.2
 
 Programs can be debugged from an editor through `zirric dap`: breakpoints, stepping, the call stack and variables. [Full release notes →](/changelog/v0.2.2)

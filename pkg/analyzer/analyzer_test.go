@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"strings"
 	"testing"
+	"time"
 
 	"code.knabel.dev/zirric-lang/zirric/pkg/analyzer"
 	"code.knabel.dev/zirric-lang/zirric/pkg/ast"
@@ -282,4 +283,34 @@ func (mr mapResolver) ResolveModule(_ context.Context, name registry.LogicalURI)
 		return mod, nil
 	}
 	return nil, fmt.Errorf("missing module %s", name)
+}
+
+// Each analyzer pass once walked every descendant of every node again, which took time exponential in how deeply expressions nest.
+func TestAnalyzerTakesLinearTimeInNesting(t *testing.T) {
+	const depth = 30
+	shapes := map[string]string{
+		"index":   "const x = " + strings.Repeat("[", depth) + "1" + strings.Repeat("][0]", depth),
+		"binary":  "const x = " + strings.Repeat("(1 + ", depth) + "1" + strings.Repeat(")", depth),
+		"if":      "fn f(a) {\n" + strings.Repeat("if a > 1 {\n", depth) + "return 1\n" + strings.Repeat("}\n", depth) + "return 0\n}",
+		"for":     "fn f(xs) {\nreturn " + strings.Repeat("for x <- xs { ", depth) + "1" + strings.Repeat(" }", depth) + "\n}",
+		"closure": "const f = " + strings.Repeat("fn(a) { ", depth) + "a" + strings.Repeat(" }", depth),
+	}
+	for name, source := range shapes {
+		t.Run(name, func(t *testing.T) {
+			module := parseModule(t, "test", "mod test\n"+source+"\n")
+			done := make(chan []analyzer.AnalysisError, 1)
+			go func() {
+				errs, _ := analyzer.New(nil).Analyze(module, false)
+				done <- errs
+			}()
+			select {
+			case errs := <-done:
+				if len(errs) > 0 {
+					t.Fatalf("analysis errors: %v", errs)
+				}
+			case <-time.After(10 * time.Second):
+				t.Fatalf("analyzing %d levels of nesting did not finish within 10s", depth)
+			}
+		})
+	}
 }

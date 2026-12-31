@@ -35,6 +35,8 @@ type Symbol struct {
 	ConstantId *int
 	GlobalId   *int
 	LocalId    *int
+	// LocalSlots is how many local slots the frame that computes a module-level constant's or variable's value needs for the for expressions within it.
+	LocalSlots int
 	TypeSymbol *Symbol
 	// IsCaptured is true when this symbol is referenced by an inner closure via a FreeScope symbol. Set during symbol resolution.
 	IsCaptured bool
@@ -65,6 +67,8 @@ type SymbolTable struct {
 	OpenedBy    Node
 	Symbols     map[string]*Symbol
 	FreeSymbols []*Symbol
+	// LocalSlots is how many local slots the analyzer gave out in the frame this table opens, including those of the for expression bodies within it, whose tables no symbol here leads to.
+	LocalSlots int
 
 	symbolCounter    int
 	functionCounter  int

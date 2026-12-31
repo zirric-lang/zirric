@@ -1,0 +1,7 @@
+fn f() { const a = 1; const b = 2; a + b }
+var x = 1; x = x + 1 // a comment after the second statement
+const xs = [1, 2]; [3, 4]
+fn g() {
+	const a = 1;
+	a
+}

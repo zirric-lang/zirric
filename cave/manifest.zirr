@@ -68,6 +68,6 @@ attr Git {
 
 // Marks a field as a local dependency with a path.
 attr Local {
-	// The local path to the dependency.
+	// The local path to the dependency: absolute, or relative to the folder of the Cavefile.
 	path: String
 }

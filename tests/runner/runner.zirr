@@ -30,7 +30,12 @@ fn exec(discovered: [tests.TestCase], onEvent: fn(tests.TestEvent)) -> tests.Tes
 
 		onEvent(tests.Started(c))
 		var r = c.impl()
-		r = AnyResult(r).toResult(r)
+		// A test answering with something that is no Result fails on its own, naming itself, rather than stopping the run inside the runner.
+		if r is @AnyResult {
+			r = AnyResult(r).toResult(r)
+		} else {
+			r = Err("\(c.name) did not return a Result, got \(r)")
+		}
 		onEvent(tests.Finished(c, r))
 
 		switch c.details {

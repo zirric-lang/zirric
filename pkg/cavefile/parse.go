@@ -244,7 +244,9 @@ func fieldToDependency(field ast.DeclField, caveMod *ast.ContextModule, aliasMap
 			found = true
 		case isFutureCaveAttr(attr, "Local", caveMod, aliasMap):
 			rel := firstStringArg(attr)
-			if projectDir != "" && rel != "" {
+			if filepath.IsAbs(rel) {
+				dep.Source = "file://" + filepath.Clean(rel)
+			} else if projectDir != "" && rel != "" {
 				abs, err := filepath.Abs(filepath.Join(projectDir, rel))
 				if err == nil {
 					dep.Source = "file://" + abs

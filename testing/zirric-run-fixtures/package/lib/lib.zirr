@@ -1,0 +1,3 @@
+mod app.lib
+
+fn greeting() { "hi from lib" }

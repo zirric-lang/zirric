@@ -77,7 +77,10 @@ func (a *Analyzer) fits(value checked, target checked, symbols *ast.SymbolTable)
 	case kindDict:
 		return a.elementFits(value.key, target.key, symbols) && a.elementFits(value.value, target.value, symbols)
 	case kindFunc:
-		// Only the shape is compared: a function of the wrong arity can never be called correctly, whereas its parameter types are the callee's business.
+		// The shape and the result are compared: a function of the wrong arity can never be called correctly, and what it returns flows on as the hint says, whereas its parameter types are the callee's business.
+		if !a.elementFits(value.result, target.result, symbols) {
+			return false
+		}
 		if value.arity < 0 || target.arity < 0 {
 			return true
 		}

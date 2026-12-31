@@ -68,6 +68,7 @@ func (n DeclExternValue) EnumerateChildNodes(action func(child Node)) {
 	action(n.Name)
 	if len(n.Attributes) > 0 {
 		action(n.Attributes)
+		n.Attributes.EnumerateChildNodes(action)
 	}
 	if n.TypeHint != nil {
 		action(n.TypeHint)

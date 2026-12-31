@@ -6,25 +6,26 @@ func (a *Analyzer) resolveIdentifiers(module *ast.ContextModule) {
 	if module == nil || module.Symbols == nil || module.Decls == nil {
 		return
 	}
-	for _, sym := range module.Decls.Symbols {
+	r := newIdentifierResolver()
+	for _, sym := range ast.Sorted(module.Decls.Symbols) {
 		if sym == nil || sym.Decl == nil {
 			continue
 		}
-		resolveNode(sym.Decl, symbolsForPromotedDecl(module, sym.Decl))
+		r.resolve(sym.Decl, symbolsForPromotedDecl(module, sym.Decl))
 	}
 
 	for _, file := range module.Files {
 		if file == nil || file.Symbols == nil || file.Decls == nil {
 			continue
 		}
-		for _, sym := range file.Decls.Symbols {
+		for _, sym := range ast.Sorted(file.Decls.Symbols) {
 			if sym == nil || sym.Decl == nil {
 				continue
 			}
-			resolveNode(sym.Decl, file.Symbols)
+			r.resolve(sym.Decl, file.Symbols)
 		}
 		for _, stmt := range file.Statements {
-			resolveNode(stmt, file.Symbols)
+			r.resolve(stmt, file.Symbols)
 		}
 	}
 }
@@ -55,76 +56,121 @@ func symbolsForPromotedDecl(module *ast.ContextModule, decl ast.Decl) *ast.Symbo
 	return module.Symbols
 }
 
-func resolveNode(node ast.Node, symbols *ast.SymbolTable) {
+// identifierResolver resolves the names below a node, each in the scope it sits in.
+//
+// EnumerateChildNodes yields every descendant, not only the children, so a walk that recursed into each of them would reach a node at depth d about 2^d times; resolve enumerates once and leaves the descendants to that.
+// A function or for expression opens a scope and resolves its own contents, once: the enumeration reaches it before its contents, so the first time is the one that carries the innermost scope.
+type identifierResolver struct {
+	seen map[any]struct{}
+}
+
+func newIdentifierResolver() *identifierResolver {
+	return &identifierResolver{seen: map[any]struct{}{}}
+}
+
+func (r *identifierResolver) resolve(node ast.Node, symbols *ast.SymbolTable) {
 	if node == nil {
 		return
 	}
+	if r.resolveOne(node, symbols) {
+		return
+	}
+	node.EnumerateChildNodes(func(child ast.Node) {
+		r.resolveOne(child, symbols)
+	})
+}
+
+// resolveOne resolves node itself, and reports whether it opens a scope, whose contents it has resolved on its own.
+func (r *identifierResolver) resolveOne(node ast.Node, symbols *ast.SymbolTable) bool {
 	switch n := node.(type) {
 	case *ast.ExprIdentifier:
 		if n.Symbol != nil || symbols == nil {
-			return
+			return false
 		}
 		n.Symbol = symbols.LookupIdentifier(n.Name)
-		return
+		return false
 	case *ast.DeclAttrInstance:
 		if symbols != nil {
 			symbols.LookupRef(n.Reference, ast.RequireAttribute(n))
 		}
 		for _, arg := range n.Arguments {
-			resolveNode(arg, symbols)
+			r.resolve(arg, symbols)
 		}
-		return
+		return true
 	case *ast.ExprFunc:
+		if !r.firstVisit(n) {
+			return true
+		}
 		funcSymbols := n.Symbols
 		if funcSymbols == nil {
 			funcSymbols = symbols
 		}
 		for _, param := range n.Parameters {
-			resolveNode(param, funcSymbols)
+			r.resolve(param, funcSymbols)
 		}
 		for _, stmt := range n.Impl {
-			resolveNode(stmt, funcSymbols)
+			r.resolve(stmt, funcSymbols)
 		}
-		return
+		return true
 	case *ast.DeclFunc:
 		if len(n.Attributes) > 0 {
-			resolveNode(n.Attributes, symbols)
+			r.resolve(n.Attributes, symbols)
 		}
 		if n.Impl != nil {
-			resolveNode(n.Impl, n.Impl.Symbols)
+			r.resolve(n.Impl, n.Impl.Symbols)
 		}
-		return
+		return true
 	case ast.ExprFor:
-		resolveExprFor(&n, symbols)
-		return
+		r.resolveExprFor(&n, symbols)
+		return true
 	case *ast.ExprFor:
-		resolveExprFor(n, symbols)
-		return
+		r.resolveExprFor(n, symbols)
+		return true
 	}
-
-	node.EnumerateChildNodes(func(child ast.Node) {
-		resolveNode(child, symbols)
-	})
+	return false
 }
 
-func resolveExprFor(node *ast.ExprFor, symbols *ast.SymbolTable) {
+func (r *identifierResolver) firstVisit(key any) bool {
+	if _, ok := r.seen[key]; ok {
+		return false
+	}
+	r.seen[key] = struct{}{}
+	return true
+}
+
+func (r *identifierResolver) resolveExprFor(node *ast.ExprFor, symbols *ast.SymbolTable) {
 	if node == nil {
 		return
 	}
+	// A for expression is usually held by value, so its body's table is what identifies it.
+	if key := exprForKey(node); key != nil && !r.firstVisit(key) {
+		return
+	}
 	if node.Condition != nil {
-		resolveNode(node.Condition, symbols)
+		r.resolve(node.Condition, symbols)
 	}
 	if node.CollectionExpr != nil {
-		resolveNode(node.CollectionExpr, symbols)
+		r.resolve(node.CollectionExpr, symbols)
 	}
 	bodySymbols := node.Body.Symbols
 	if bodySymbols == nil && node.Body.DeclsTable != nil {
 		bodySymbols = node.Body.DeclsTable.Resolved
 	}
 	for _, decl := range node.Body.Decls {
-		resolveNode(decl, bodySymbols)
+		r.resolve(decl, bodySymbols)
 	}
 	for _, stmt := range node.Body.Stmts {
-		resolveNode(stmt, bodySymbols)
+		r.resolve(stmt, bodySymbols)
 	}
+}
+
+// exprForKey identifies a for expression whether it is held by value or by pointer, or is nil when it has no table of its own to go by.
+func exprForKey(node *ast.ExprFor) any {
+	if node.Body.DeclsTable != nil {
+		return node.Body.DeclsTable
+	}
+	if node.Body.Symbols != nil {
+		return node.Body.Symbols
+	}
+	return nil
 }

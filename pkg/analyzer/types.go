@@ -1,6 +1,8 @@
 package analyzer
 
 import (
+	"strings"
+
 	"context"
 
 	"code.knabel.dev/zirric-lang/zirric/pkg/ast"
@@ -79,6 +81,17 @@ func (c checked) describe() string {
 		}
 		return "[" + key + ": " + value + "]"
 	case kindFunc:
+		// A known result is what tells two functions apart, so it is spelled out even for a named one.
+		if c.result != nil && c.result.isKnown() && c.arity >= 0 {
+			params := make([]string, c.arity)
+			for i := range params {
+				params[i] = "Any"
+				if i < len(c.params) && c.params[i].isKnown() {
+					params[i] = c.params[i].describe()
+				}
+			}
+			return "fn(" + strings.Join(params, ", ") + ") -> " + c.result.describe()
+		}
 		if c.name != "" {
 			return c.name
 		}

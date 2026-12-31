@@ -74,6 +74,7 @@ func (n DeclExternFunc) EnumerateChildNodes(action func(child Node)) {
 	action(n.Name)
 	if len(n.Attributes) > 0 {
 		action(n.Attributes)
+		n.Attributes.EnumerateChildNodes(action)
 	}
 	for _, node := range n.Parameters {
 		action(node)

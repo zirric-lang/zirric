@@ -21,7 +21,7 @@ func symroot(st *ast.SymbolTable) *ast.SymbolTable {
 
 func symbolErrors(st *ast.SymbolTable) []AnalysisError {
 	var errs []AnalysisError
-	for _, s := range st.Symbols {
+	for _, s := range ast.Sorted(st.Symbols) {
 		var tok token.Token
 		if s.Decl != nil {
 			tok = s.Decl.TokenLiteral()

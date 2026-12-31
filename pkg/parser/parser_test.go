@@ -465,6 +465,9 @@ func TestParseDeclOverview(t *testing.T) {
 	}{
 		{"const answer = 42", "answer", "const answer"},
 		{"var counter = 0", "counter", "var counter"},
+		// Field attributes used to be dropped from the overview (#212).
+		{"attr Deprecated {\n\t@Default(\"without alternative\") reason: String\n}", "Deprecated", "attr Deprecated {\n\t@Default(\"without alternative\") reason: String\n}"},
+		{"data Person {\n\t@json.Name(\"full_name\") name\n\t@Hidden() age: Int\n}", "Person", "data Person {\n\t@json.Name(\"full_name\") name\n\t@Hidden() age: Int\n}"},
 	}
 	for _, tt := range tests {
 		t.Run(tt.input, func(t *testing.T) {

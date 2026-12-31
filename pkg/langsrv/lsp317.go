@@ -51,6 +51,41 @@ func typedMethod[P any, R any](fn func(ctx *glsp.Context, params *P) (R, error))
 	}
 }
 
+// executeCommandMethod decodes a command's params with the client's progress token intact. glsp decodes a ProgressToken through UnmarshalJSON on a value receiver, which fills a copy and leaves the token empty, so every command reported its progress nowhere.
+func executeCommandMethod(fn func(ctx *glsp.Context, params *protocol.ExecuteCommandParams) (any, error)) func(ctx *glsp.Context) (any, error) {
+	return func(ctx *glsp.Context) (any, error) {
+		var params protocol.ExecuteCommandParams
+		if err := json.Unmarshal(ctx.Params, &params); err != nil {
+			return nil, err
+		}
+		token, err := progressToken(ctx.Params)
+		if err != nil {
+			return nil, err
+		}
+		params.WorkDoneToken = token
+		return fn(ctx, &params)
+	}
+}
+
+// progressToken reads the workDoneToken of a request's params, an integer or a string, or nil when there is none.
+func progressToken(raw json.RawMessage) (*protocol.ProgressToken, error) {
+	var params struct {
+		WorkDoneToken json.RawMessage `json:"workDoneToken"`
+	}
+	if err := json.Unmarshal(raw, &params); err != nil || len(params.WorkDoneToken) == 0 || string(params.WorkDoneToken) == "null" {
+		return nil, err
+	}
+	var number protocol.Integer
+	if err := json.Unmarshal(params.WorkDoneToken, &number); err == nil {
+		return &protocol.ProgressToken{Value: number}, nil
+	}
+	var text string
+	if err := json.Unmarshal(params.WorkDoneToken, &text); err != nil {
+		return nil, err
+	}
+	return &protocol.ProgressToken{Value: text}, nil
+}
+
 // serverCapabilities adds the 3.17 capabilities to glsp's.
 type serverCapabilities struct {
 	protocol.ServerCapabilities

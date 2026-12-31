@@ -89,7 +89,7 @@ const cavefileName = "Cavefile"
 func recursiveGlob(fsys billy.Filesystem, maxDepth int) ([]string, error) {
 	var (
 		sources []string
-		folder  = regexp.MustCompile("^[a-zA-Z_][a-zA-Z0-9_-]+$")
+		folder  = regexp.MustCompile("^[a-zA-Z_][a-zA-Z0-9_-]*$")
 		ext     = ".zirr"
 	)
 

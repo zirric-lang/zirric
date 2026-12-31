@@ -34,7 +34,7 @@ func (a Dict) Lookup(name string) RuntimeValue {
 		return MakeNativeFunc("keys", 0, func(_ VMCaller, args []RuntimeValue) (RuntimeValue, error) {
 			keys := make(Array, 0, len(a))
 			for k := range a {
-				keys = append(keys, k)
+				keys = append(keys, CopyKey(k))
 			}
 			return keys, nil
 		})
@@ -45,4 +45,30 @@ func (a Dict) Lookup(name string) RuntimeValue {
 // TypeConstantId implements RuntimeValue.
 func (a Dict) TypeConstantId() TypeId {
 	return typeIdDict
+}
+
+// CopyKey copies a data key with everything it holds, so that a Dict and the program never share one: a data key is found by its fields, and a field changed under a Dict would leave it holding two equal keys.
+func CopyKey(key RuntimeValue) RuntimeValue {
+	switch key := key.(type) {
+	case *DataValue:
+		copied := *key
+		copied.Values = make([]RuntimeValue, len(key.Values))
+		for i, value := range key.Values {
+			copied.Values[i] = CopyKey(value)
+		}
+		return &copied
+	case Array:
+		copied := make(Array, len(key))
+		for i, value := range key {
+			copied[i] = CopyKey(value)
+		}
+		return copied
+	case Dict:
+		copied := make(Dict, len(key))
+		for k, value := range key {
+			copied[k] = CopyKey(value)
+		}
+		return copied
+	}
+	return key
 }

@@ -264,6 +264,33 @@ func TestLocalDependencyResolvesUnderDeclaredName(t *testing.T) {
 	}
 }
 
+// The language server resolves read-only, and a local dependency used to be reported as not installed there, which installing could never change (#207).
+func TestLocalDependencyResolvesReadOnly(t *testing.T) {
+	testdataDir, err := filepath.Abs("testdata/localdep")
+	if err != nil {
+		t.Fatalf("abs path: %v", err)
+	}
+	orch, err := orchestra.New(orchestra.Config{
+		ProjectFS:   osfs.New(testdataDir),
+		RegistryFS:  memfs.New(),
+		PackageName: "localdep",
+	})
+	if err != nil {
+		t.Fatalf("new orchestra: %v", err)
+	}
+	resolver, err := orch.NewResolver(orchestra.ReadOnly())
+	if err != nil {
+		t.Fatalf("new resolver: %v", err)
+	}
+	mod, err := resolver.ResolveModule(context.Background(), "helpers")
+	if err != nil {
+		t.Fatalf("resolve module %q read-only: %v", "helpers", err)
+	}
+	if len(mod.Files) == 0 {
+		t.Fatal("expected the helpers module to have source files")
+	}
+}
+
 func TestEnsureInstalledResolvesDeclaredDependencies(t *testing.T) {
 	projectFS := memfs.New()
 	writeFile(t, projectFS, orchestra.DefaultCavefileName, `mod proj

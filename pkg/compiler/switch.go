@@ -108,6 +108,12 @@ func (c *Compiler) compileExprSwitch(node *ast.ExprSwitch) error {
 	c.emit(op.SetLocal, tempLocal)
 
 	jumpEnds := make([]int, 0, len(node.Cases))
+	hasDefault := false
+	for _, cs := range node.Cases {
+		hasDefault = hasDefault || cs.Kind == ast.SwitchCaseDefault
+	}
+	// Without a _ case, the last case jumps over the failure that follows it too.
+	jumpsToEnd := func(i int) bool { return i < len(node.Cases)-1 || !hasDefault }
 
 	for i, cs := range node.Cases {
 		switch cs.Kind {
@@ -127,7 +133,7 @@ func (c *Compiler) compileExprSwitch(node *ast.ExprSwitch) error {
 			if err != nil {
 				return err
 			}
-			if i < len(node.Cases)-1 {
+			if jumpsToEnd(i) {
 				jumpEnds = append(jumpEnds, c.emit(op.Jump, placeholderJumpAddress))
 			}
 			nextPos := len(c.currentInstructions())
@@ -149,11 +155,15 @@ func (c *Compiler) compileExprSwitch(node *ast.ExprSwitch) error {
 			if err != nil {
 				return err
 			}
-			if i < len(node.Cases)-1 {
+			if jumpsToEnd(i) {
 				jumpEnds = append(jumpEnds, c.emit(op.Jump, placeholderJumpAddress))
 			}
 			c.changeOperand(jumpNext, len(c.currentInstructions()))
 		}
+	}
+
+	if !hasDefault {
+		c.emit(op.NoMatch, tempLocal)
 	}
 
 	endPos := len(c.currentInstructions())

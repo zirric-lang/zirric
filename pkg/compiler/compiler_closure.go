@@ -1,6 +1,8 @@
 package compiler
 
 import (
+	"sort"
+
 	"code.knabel.dev/zirric-lang/zirric/pkg/ast"
 	"code.knabel.dev/zirric-lang/zirric/pkg/op"
 	"code.knabel.dev/zirric-lang/zirric/pkg/runtime"
@@ -30,7 +32,7 @@ func (c *Compiler) compileExprFunc(fn *ast.ExprFunc) error {
 	c.scopes[c.scopeIdx].freeMapping = freeMapping
 
 	if symbols != nil {
-		for _, child := range symbols.Symbols {
+		for _, child := range ast.Sorted(symbols.Symbols) {
 			if child.Decl == nil || child.Scope == ast.FreeScope {
 				continue
 			}
@@ -40,6 +42,7 @@ func (c *Compiler) compileExprFunc(fn *ast.ExprFunc) error {
 		}
 	}
 
+	c.hoistLocalFunctions(symbols)
 	if err := c.compileFuncBody(fn.Impl); err != nil {
 		return err
 	}
@@ -97,6 +100,91 @@ func needsCapture(parentSym *ast.Symbol) bool {
 	return true
 }
 
+// captureMapping maps the free symbols of a function that need a runtime capture to their index in its Free array.
+func captureMapping(symbols *ast.SymbolTable) (map[int]int, int) {
+	mapping := map[int]int{}
+	count := 0
+	if symbols == nil {
+		return mapping, count
+	}
+	for i, parentSym := range symbols.FreeSymbols {
+		if needsCapture(parentSym) {
+			mapping[i] = count
+			count++
+		}
+	}
+	return mapping, count
+}
+
+// hoistLocalFunctions gives every capturing local function of a body a cell before the body runs, which its declaration fills. Local functions call themselves and each other, and are called before their declaration is reached: through the cell, each finds the closure with its captures, not the bare function.
+func (c *Compiler) hoistLocalFunctions(symbols *ast.SymbolTable) {
+	if symbols == nil {
+		return
+	}
+	var candidates []*ast.Symbol
+	for _, sym := range ast.Sorted(symbols.Symbols) {
+		// A local slot already on the symbol is one an earlier compile of this body gave it: the slot is given again for this one.
+		if sym == nil || sym.Scope == ast.FreeScope || sym.Original() != sym {
+			continue
+		}
+		if decl, ok := sym.Decl.(*ast.DeclFunc); ok && decl.IsLocal && decl.Impl != nil && decl.Impl.Symbols != nil {
+			candidates = append(candidates, sym)
+		}
+	}
+	sort.Slice(candidates, func(i, j int) bool { return candidates[i].Name < candidates[j].Name })
+	// A function capturing another one that lives in a cell captures that cell, so it lives in one too.
+	celled := map[*ast.Symbol]bool{}
+	for changed := true; changed; {
+		changed = false
+		for _, sym := range candidates {
+			if celled[sym] {
+				continue
+			}
+			impl := sym.Decl.(*ast.DeclFunc).Impl.Symbols
+			_, captures := captureMapping(impl)
+			needs := captures > 0
+			for _, free := range impl.FreeSymbols {
+				needs = needs || celled[free.Original()]
+			}
+			if needs {
+				celled[sym] = true
+				changed = true
+			}
+		}
+	}
+	for _, sym := range candidates {
+		if !celled[sym] {
+			continue
+		}
+		id := c.allocateTempLocal()
+		sym.LocalId = &id
+		if c.celled == nil {
+			c.celled = map[*ast.Symbol]bool{}
+		}
+		c.celled[sym] = true
+		if c.undeclared == nil {
+			c.undeclared = map[*ast.Symbol]bool{}
+		}
+		c.undeclared[sym] = true
+		c.emit(op.ConstVoid)
+		c.emit(op.SetLocal, id)
+		c.emit(op.WrapLocal, id)
+	}
+}
+
+// capturesItself tells whether a function's body refers to the function, whose own symbol is sym.
+func capturesItself(symbols *ast.SymbolTable, sym *ast.Symbol) bool {
+	if symbols == nil {
+		return false
+	}
+	for _, free := range symbols.FreeSymbols {
+		if free.Original() == sym {
+			return true
+		}
+	}
+	return false
+}
+
 // emitPushCapture emits instructions to push a captured value onto the stack when building a closure. Called from the enclosing scope after leaveScope.
 func (c *Compiler) emitPushCapture(parentSym *ast.Symbol) error {
 	switch parentSym.Scope {
@@ -152,14 +240,14 @@ func (c *Compiler) compileFreeIdentifier(symbol *ast.Symbol) error {
 	}
 	if access.isFree {
 		// Mutable var bindings are wrapped in UpvalueCells; dereference them.
-		if _, isVar := access.symbol.Decl.(*ast.DeclVariable); isVar {
+		if _, isVar := access.symbol.Decl.(*ast.DeclVariable); isVar || c.celled[access.symbol.Original()] {
 			c.emit(op.GetFreeCell, access.index)
 		} else {
 			c.emit(op.GetFree, access.index)
 		}
 		return nil
 	}
-	if _, isVar := access.symbol.Decl.(*ast.DeclVariable); isVar && access.symbol.IsCaptured {
+	if c.inCell(access.symbol) {
 		c.emit(op.GetLocalCell, access.index)
 	} else {
 		c.emit(op.GetLocal, access.index)
@@ -178,7 +266,7 @@ func (c *Compiler) compileFreeAssign(symbol *ast.Symbol) error {
 		c.emit(op.SetFreeCell, access.index)
 		return nil
 	}
-	if _, isVar := access.symbol.Decl.(*ast.DeclVariable); isVar && access.symbol.IsCaptured {
+	if c.inCell(access.symbol) {
 		c.emit(op.SetLocalCell, access.index)
 	} else {
 		c.emit(op.SetLocal, access.index)

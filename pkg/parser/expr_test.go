@@ -76,6 +76,8 @@ func TestParseExprFor(t *testing.T) {
 		{"const result = for false { 1 }", true, "", "", 0, 1, "*ast.StmtExpr"},
 		{"const result = for false { const value = 1 value }", true, "", "", 1, 1, "*ast.StmtExpr"},
 		{"const result = for item <- items { item }", false, "item", "items", 0, 1, "*ast.StmtExpr"},
+		{"const result = for item <- items { total += item; item }", false, "item", "items", 0, 2, "*ast.StmtExpr"},
+		{"const result = for item <- items { last = item }", false, "item", "items", 0, 1, "*ast.StmtAssign"},
 	}
 
 	for _, tt := range tests {

@@ -47,7 +47,7 @@ type typeChecker struct {
 	errs        []AnalysisError
 	// seen records the nodes already checked.
 	//
-	// EnumerateChildNodes is not consistent about how deep it goes: a context module yields only what it directly holds, while a statement or an operator yields its whole subtree. Walking recursively is the only way to reach everything, and remembering what has been checked is what stops the deeper nodes from being reported once per ancestor.
+	// A context module yields only its files, and a function or switch walks its own contents before the enumeration that yielded it reaches them again; remembering what has been checked is what stops those nodes from being reported twice.
 	seen map[ast.Node]struct{}
 }
 
@@ -67,34 +67,51 @@ func (c *typeChecker) report(err *AnalysisError) {
 // walk visits a node and everything below it.
 //
 // The scope it carries is the module's. That is enough, because resolve_identifiers has already attached to each name the symbol it resolved to, so inference does not depend on knowing which inner scope a node sits in; the table is used to resolve type hints, which name module-level or prelude types.
+//
+// EnumerateChildNodes yields every descendant, so walk enumerates once and checks each node it yields without walking below it again: recursing would reach a node held by value, which seen cannot remember, once per ancestor, about 2^d times at depth d.
 func (c *typeChecker) walk(node ast.Node, symbols *ast.SymbolTable) {
-	if node == nil {
+	if node == nil || !c.firstVisit(node) {
 		return
 	}
-	if !c.firstVisit(node) {
+	if c.check(node, symbols) {
 		return
 	}
+	node.EnumerateChildNodes(func(child ast.Node) {
+		c.visit(child, symbols)
+	})
+}
+
+// visit checks one node an enumeration yielded; what is below it comes from the same enumeration.
+func (c *typeChecker) visit(node ast.Node, symbols *ast.SymbolTable) {
+	if node == nil || !c.firstVisit(node) {
+		return
+	}
+	c.check(node, symbols)
+}
+
+// check checks node itself, and reports whether it walked what is below it on its own, as a function, a switch and a file do to carry what they know into it.
+func (c *typeChecker) check(node ast.Node, symbols *ast.SymbolTable) bool {
 	switch n := node.(type) {
 	case *ast.ExprFunc:
 		c.walkFunc(n, symbols)
-		return
+		return true
 	case ast.ExprFunc:
 		c.walkFunc(&n, symbols)
-		return
+		return true
 	case *ast.StmtReturn:
 		c.checkReturn(n.Expr, n.Token, symbols)
 	case *ast.ExprSwitch:
 		c.walkSwitch(n.Value, exprSwitchCases(n.Cases), symbols)
-		return
+		return true
 	case ast.ExprSwitch:
 		c.walkSwitch(n.Value, exprSwitchCases(n.Cases), symbols)
-		return
+		return true
 	case *ast.StmtSwitch:
 		c.walkSwitch(n.Value, stmtSwitchCases(n.Cases), symbols)
-		return
+		return true
 	case ast.StmtSwitch:
 		c.walkSwitch(n.Value, stmtSwitchCases(n.Cases), symbols)
-		return
+		return true
 	case *ast.SourceFile:
 		// A file has its own table, and that is where its imports live — prelude among them — so names resolve from here rather than from the module.
 		scope := symbols
@@ -102,9 +119,9 @@ func (c *typeChecker) walk(node ast.Node, symbols *ast.SymbolTable) {
 			scope = n.Symbols
 		}
 		n.EnumerateChildNodes(func(child ast.Node) {
-			c.walk(child, scope)
+			c.visit(child, scope)
 		})
-		return
+		return true
 	case *ast.ExprIdentifier:
 		c.checkIdentifier(n, symbols)
 	case *ast.DeclConstant:
@@ -142,10 +159,7 @@ func (c *typeChecker) walk(node ast.Node, symbols *ast.SymbolTable) {
 	case ast.ExprMemberAccess:
 		c.checkMemberAccess(&n, symbols)
 	}
-
-	node.EnumerateChildNodes(func(child ast.Node) {
-		c.walk(child, symbols)
-	})
+	return false
 }
 
 // firstVisit reports whether this node has not been walked yet, and records it.
@@ -554,19 +568,14 @@ func assignedName(target ast.Expr) string {
 func (a *Analyzer) collectVariableAssignments(module *ast.ContextModule) {
 	found := map[*ast.Symbol][]ast.Expr{}
 
-	seen := map[ast.Node]struct{}{}
-	var gather func(node ast.Node)
-	gather = func(node ast.Node) {
-		if node == nil {
-			return
-		}
-		if isPointerNode(node) {
-			if _, already := seen[node]; already {
+	// Every file yields the module's declarations, so an assignment in one of them is met once per file.
+	seen := map[*ast.StmtAssign]struct{}{}
+	walkNode(module, func(node ast.Node) {
+		if assign, ok := node.(*ast.StmtAssign); ok {
+			if _, already := seen[assign]; already {
 				return
 			}
-			seen[node] = struct{}{}
-		}
-		if assign, ok := node.(*ast.StmtAssign); ok {
+			seen[assign] = struct{}{}
 			// A compound assignment combines the old value with the new, which is the operator check's business rather than this one's.
 			if assign.Op == "" && assign.Value != nil {
 				if sym := assignedSymbol(assign.Target); sym != nil {
@@ -574,9 +583,7 @@ func (a *Analyzer) collectVariableAssignments(module *ast.ContextModule) {
 				}
 			}
 		}
-		node.EnumerateChildNodes(gather)
-	}
-	gather(module)
+	})
 
 	a.variableAssignments = found
 }

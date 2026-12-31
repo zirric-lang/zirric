@@ -359,7 +359,7 @@ Can be used by tooling and libraries.
 
 ```zirric
 attr Deprecated {
-	reason: String
+	@Default("without alternative") reason: String
 }
 ```
 

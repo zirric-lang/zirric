@@ -1,0 +1,7 @@
+mod app
+
+import fmt
+import os
+import app.lib
+
+fmt.fprintln(os.stdout(), lib.greeting())

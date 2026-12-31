@@ -101,7 +101,11 @@ func (p *Parser) parseExprStmt() ast.Statement {
 	}
 
 	if augOp, assignTok, isAssign := p.tryConsumeAssignOp(); isAssign {
-		return p.parseAssignStmt(assignTok, expr, augOp)
+		// A nil *StmtAssign returned as a Statement would not compare equal to nil.
+		if assign := p.parseAssignStmt(assignTok, expr, augOp); assign != nil {
+			return assign
+		}
+		return nil
 	}
 
 	return ast.MakeStmtExpr(stmtTok, expr)
@@ -196,12 +200,28 @@ func (p *Parser) parsePrattExpr(precedence Precedence) ast.Expr {
 
 	for precedence < p.curPrecendence() {
 		infix := p.infixParsers[p.curToken.Type]
-		if infix == nil {
+		if infix == nil || p.startsNewExpression() {
 			return lhs
 		}
 		lhs = infix(lhs)
 	}
 	return lhs
+}
+
+// startsNewExpression tells a `(` or `[` at the start of a line, which begins the next expression, from a call or subscript of the one before it: a list literal ending a function body must not index the line above.
+func (p *Parser) startsNewExpression() bool {
+	if !p.curIs(token.LPAREN, token.LBRACKET) {
+		return false
+	}
+	for _, leading := range p.curToken.Leading {
+		switch {
+		case leading.Type == token.DECO_MULTI:
+			return true
+		case leading.Type == token.DECO_COMMENT && (strings.HasPrefix(leading.Literal, "//") || strings.HasPrefix(leading.Literal, "#") || strings.Contains(leading.Literal, "\n")):
+			return true
+		}
+	}
+	return false
 }
 
 func (p *Parser) parsePrattExprIdentifier() ast.Expr {

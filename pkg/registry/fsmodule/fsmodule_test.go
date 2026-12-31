@@ -40,8 +40,16 @@ func TestDiscoderFSModules(t *testing.T) {
 				"/code.knabel.dev/zirric-lang/zirric-example/app/root.zirr":  "mod app",
 
 				"/code.knabel.dev/zirric-lang/zirric-example/app/views/body.zirr": "mod views",
+				// A one-character directory name is as good a module path segment as any.
+				"/code.knabel.dev/zirric-lang/zirric-example/a/b/deep.zirr": "mod b",
 			},
 			want: []testWant{
+				{
+					uri: "memory:///code.knabel.dev/zirric-lang/zirric-example.a.b",
+					sources: map[registry.LogicalURI]string{
+						"memory:///code.knabel.dev/zirric-lang/zirric-example/a/b/deep.zirr": "mod b",
+					},
+				},
 				{
 					uri: "memory:///code.knabel.dev/zirric-lang/zirric-example.app",
 					sources: map[registry.LogicalURI]string{

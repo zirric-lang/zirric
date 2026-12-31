@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"strings"
 
 	"code.knabel.dev/zirric-lang/zirric/pkg/analyzer"
 	"code.knabel.dev/zirric-lang/zirric/pkg/diag"
@@ -65,8 +66,35 @@ func currentDirPackageName() string {
 	return filepath.Base(wd)
 }
 
-func runPath(ctx context.Context, orch *orchestra.Orchestra, path string, args []string) error {
-	info, err := os.Stat(path)
+// projectOf is the project a program runs in, and the program's path within it: the package of the nearest Cavefile above the program, else the working directory when the program lies in it, else the program's folder.
+func projectOf(absPath string) (billy.Filesystem, string, error) {
+	root, ok := orchestra.FindProjectRoot(absPath)
+	if !ok {
+		wd, err := os.Getwd()
+		if err != nil {
+			return nil, "", err
+		}
+		root = wd
+		if _, inside := within(wd, absPath); !inside {
+			root = orchestra.ProjectRootOf(absPath)
+		}
+	}
+	rel, _ := within(root, absPath)
+	return osfs.New(root), rel, nil
+}
+
+// within is path relative to dir, if it lies in dir.
+func within(dir, path string) (string, bool) {
+	rel, err := filepath.Rel(dir, path)
+	if err != nil || rel == ".." || strings.HasPrefix(rel, ".."+string(filepath.Separator)) {
+		return "", false
+	}
+	return rel, true
+}
+
+// runPath runs the program at absPath, which the orchestra knows as path.
+func runPath(ctx context.Context, orch *orchestra.Orchestra, absPath, path string, args []string) error {
+	info, err := os.Stat(absPath)
 	if err != nil {
 		return err
 	}

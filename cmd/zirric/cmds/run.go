@@ -24,7 +24,7 @@ var runCmd = &cobra.Command{
 			return err
 		}
 		name := strings.TrimSuffix(filepath.Base(absPath), filepath.Ext(absPath))
-		projectFS, err := cwdFS()
+		projectFS, path, err := projectOf(absPath)
 		if err != nil {
 			return err
 		}
@@ -34,6 +34,6 @@ var runCmd = &cobra.Command{
 		}
 
 		ctx := context.Background()
-		return runPath(ctx, orch, args[0], args[1:])
+		return runPath(ctx, orch, absPath, path, args[1:])
 	},
 }

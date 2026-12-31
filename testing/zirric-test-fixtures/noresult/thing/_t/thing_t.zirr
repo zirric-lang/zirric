@@ -1,0 +1,15 @@
+mod noresult.thing._t
+
+import tests
+import tests.assert
+
+@tests.Test()
+fn testDiscardsTheAssert() {
+	assert.equal(3, 4)
+	return void
+}
+
+@tests.Test()
+fn testPasses() -> Result {
+	assert.equal(1, 1)
+}

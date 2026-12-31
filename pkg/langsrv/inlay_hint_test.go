@@ -46,3 +46,18 @@ func TestInlayHints(t *testing.T) {
 		t.Errorf("within a range (-want +got):\n%s", diff)
 	}
 }
+
+// An empty string literal has an empty token literal, which used to leave the argument without a span and so without a hint.
+func TestInlayHintsNameAnEmptyStringArgument(t *testing.T) {
+	ls := newTestLangserver(t, map[string]string{
+		"main.zirr": "mod main\n\ndata Ctx {\n\tmode\n\tprefix\n\tsuffix\n}\n\nconst c = Ctx(\n\t\"normal\",\n\t\"\",\n\t\"\",\n)\nconst d = Ctx(\"\", \"x\", \"\")\n",
+	})
+	all := protocol.Range{End: protocol.Position{Line: 100}}
+	want := []string{
+		"9:1 mode:", "10:1 prefix:", "11:1 suffix:",
+		"13:14 mode:", "13:18 prefix:", "13:23 suffix:",
+	}
+	if diff := cmp.Diff(want, inlayHintsFor(t, ls, "main.zirr", all)); diff != "" {
+		t.Errorf("(-want +got):\n%s", diff)
+	}
+}

@@ -66,7 +66,8 @@ func buildSymbolTableFromDeclTable(dt *ast.DeclTable, parent *ast.SymbolTable) *
 
 	attachSymbols(dt.OpenedBy, st)
 
-	for name, declSym := range dt.Symbols {
+	for _, name := range ast.SortedNames(dt.Symbols) {
+		declSym := dt.Symbols[name]
 		if declSym == nil || declSym.Decl == nil {
 			continue
 		}

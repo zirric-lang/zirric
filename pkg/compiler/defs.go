@@ -89,10 +89,18 @@ type Compiler struct {
 
 	scopes   []*CompilationScope
 	scopeIdx int
+	// exprForDepth counts the for expressions whose bodies are being compiled.
+	exprForDepth int
 	// funcDepth counts the function bodies currently being compiled, so `!.` can be rejected where returning from one is not possible.
 	funcDepth int
 	// optionJumps collects the short-circuits of the optional chain being compiled, all of which land at its end.
 	optionJumps []pendingJump
+	// initializing are the locals whose initializer is being compiled.
+	initializing map[*ast.Symbol]struct{}
+	// celled are the locals living in an UpvalueCell because their own initializer captures them; captured vars always do.
+	celled map[*ast.Symbol]bool
+	// undeclared are the capturing local functions whose body is compiling and whose declaration is still to come.
+	undeclared map[*ast.Symbol]bool
 	// debugging emits an op.Debug before every statement, giving a debugger a place to pause at.
 	debugging bool
 }
@@ -328,7 +336,7 @@ func (c *Compiler) ensureLocalSlotsForTable(syms *ast.SymbolTable) {
 	if syms == nil {
 		return
 	}
-	for _, sym := range syms.Symbols {
+	for _, sym := range ast.Sorted(syms.Symbols) {
 		if sym == nil || sym.Decl == nil || sym.LocalId == nil {
 			continue
 		}
@@ -343,6 +351,11 @@ func (c *Compiler) reserveGlobalModule(mod registry.LogicalURI) int {
 	c.moduleGlobals[mod] = len(c.globals)
 	c.globals = append(c.globals, nil) // TODO: or a placeholder?
 	return len(c.globals) - 1
+}
+
+// reserveLocalSlots makes room for the locals of the for expressions in sym's value before any temporary is placed, so none lands in one of their slots.
+func (c *Compiler) reserveLocalSlots(sym *ast.Symbol) {
+	c.ensureLocalSlot(max(sym.LocalSlots, sym.Original().LocalSlots) - 1)
 }
 
 func (c *Compiler) allocateTempLocal() int {
@@ -388,8 +401,9 @@ func maxLocalId(syms *ast.SymbolTable) int {
 	if syms == nil {
 		return -1
 	}
-	maxID := -1
-	for _, sym := range syms.Symbols {
+	// A for expression's body has a table of its own that no symbol leads to, yet its locals share this frame: without counting them, temporaries would be put in their slots.
+	maxID := syms.LocalSlots - 1
+	for _, sym := range ast.Sorted(syms.Symbols) {
 		if sym == nil || sym.Decl == nil {
 			continue
 		}

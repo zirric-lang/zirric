@@ -156,6 +156,8 @@ func (l *Lexer) NextToken() token.Token {
 		tok = l.newToken(token.DOT, l.ch)
 	case ',':
 		tok = l.newToken(token.COMMA, l.ch)
+	case ';':
+		tok = l.newToken(token.SEMICOLON, l.ch)
 	case '(':
 		tok = l.newToken(token.LPAREN, l.ch)
 	case ')':

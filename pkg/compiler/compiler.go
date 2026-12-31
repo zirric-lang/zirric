@@ -59,7 +59,7 @@ func (c *Compiler) Compile(node ast.Node) error {
 			return err
 		}
 		if c.scopeIdx == 0 {
-			for _, sym := range node.Symbols.Symbols {
+			for _, sym := range ast.Sorted(node.Symbols.Symbols) {
 				if sym.Decl == nil {
 					continue
 				}
@@ -71,7 +71,7 @@ func (c *Compiler) Compile(node ast.Node) error {
 
 		c.enterScope(node.Symbols)
 
-		for _, sym := range node.Symbols.Symbols {
+		for _, sym := range ast.Sorted(node.Symbols.Symbols) {
 			if sym.Decl == nil {
 				return errUndeclaredSymbol(sym)
 			}
@@ -236,16 +236,19 @@ func (c *Compiler) Compile(node ast.Node) error {
 		switch symbol.Decl.(type) {
 		case *ast.DeclFunc, *ast.DeclData, *ast.DeclUnion, *ast.DeclExternFunc, *ast.DeclExternType, *ast.DeclExternValue, *ast.DeclAttr:
 			sym := symbol.Original()
+			if c.undeclared[sym] && !isCapture(symbol) {
+				return errAt(node, "used before its declaration", "%s captures values of this function, which it only holds from its declaration on: declare it before this use", node.Name)
+			}
 			// A local DeclFunc with captures gets a LocalId pointing to its runtime Closure object. Check the direct symbol first (FreeScope copies receive LocalId from DeclFunc compilation) before the Original (which may be at module level).
 			if symbol.LocalId != nil {
-				c.emit(op.GetLocal, *symbol.LocalId)
+				c.emit(c.localRead(symbol), *symbol.LocalId)
 				return nil
 			}
 			if sym.LocalId != nil {
 				if symbol.Scope == ast.FreeScope {
 					return c.compileFreeIdentifier(symbol)
 				}
-				c.emit(op.GetLocal, *sym.LocalId)
+				c.emit(c.localRead(sym), *sym.LocalId)
 				return nil
 			}
 			if sym.ConstantId == nil {
@@ -255,6 +258,9 @@ func (c *Compiler) Compile(node ast.Node) error {
 			return nil
 
 		case *ast.DeclVariable, *ast.DeclConstant, *ast.DeclForBinding:
+			if _, ok := c.initializing[symbol.Original()]; ok && !isCapture(symbol) {
+				return errAt(node, "used in its own initializer", "%s has no value until its initializer is done; only a closure in it may refer to it", node.Name)
+			}
 			// FreeScope symbols without a LocalId are actual cross-function captures (the variable lives in a different frame). FreeScope symbols WITH a LocalId are promoted locals that still live in the current frame.
 			if symbol.Scope == ast.FreeScope && symbol.LocalId == nil {
 				return c.compileFreeIdentifier(symbol)
@@ -262,7 +268,7 @@ func (c *Compiler) Compile(node ast.Node) error {
 
 			// Use the symbol's own LocalId first (covers both LocalScope locals and FreeScope promoted locals).
 			if symbol.LocalId != nil {
-				if _, isVar := symbol.Decl.(*ast.DeclVariable); isVar && symbol.IsCaptured {
+				if c.inCell(symbol) {
 					c.emit(op.GetLocalCell, *symbol.LocalId)
 				} else {
 					c.emit(op.GetLocal, *symbol.LocalId)
@@ -272,7 +278,7 @@ func (c *Compiler) Compile(node ast.Node) error {
 
 			sym := symbol.Original()
 			if sym.LocalId != nil {
-				if _, isVar := sym.Decl.(*ast.DeclVariable); isVar && sym.IsCaptured {
+				if c.inCell(sym) {
 					c.emit(op.GetLocalCell, *sym.LocalId)
 				} else {
 					c.emit(op.GetLocal, *sym.LocalId)
@@ -312,6 +318,12 @@ func (c *Compiler) Compile(node ast.Node) error {
 			sym := symbol.Original()
 			if sym.GlobalId == nil {
 				return errInvariant(node, "the imported member %s was never given a global slot, which the analyzer assigns before compilation", node.Name)
+			}
+			decl := sym.Decl.(ast.DeclImportMember)
+			if moduleGlobal, ok := c.moduleGlobals[decl.ModuleName.URI()]; ok {
+				if done, err := c.emitModuleMember(decl.ModuleName.URI(), moduleGlobal, decl.Name.Value); done || err != nil {
+					return err
+				}
 			}
 			c.emit(op.GetGlobal, *sym.GlobalId)
 			return nil
@@ -517,7 +529,7 @@ func (c *Compiler) sourceFileSymbols(file *ast.SourceFile) []*ast.Symbol {
 		symbols = append(symbols, sym)
 	}
 
-	for _, sym := range file.Symbols.Symbols {
+	for _, sym := range ast.Sorted(file.Symbols.Symbols) {
 		add(sym)
 	}
 
@@ -526,7 +538,7 @@ func (c *Compiler) sourceFileSymbols(file *ast.SourceFile) []*ast.Symbol {
 		return symbols
 	}
 	fileSource := file.TokenLiteral().Source
-	for _, sym := range parent.Symbols {
+	for _, sym := range ast.Sorted(parent.Symbols) {
 		if sym == nil || sym.Decl == nil {
 			continue
 		}
@@ -769,20 +781,16 @@ func (c *Compiler) compileStmtForCollection(node ast.StmtFor) error {
 	}
 	c.emit(op.SetLocal, collectionLocal)
 
-	arrayConstId, err := c.resolveBuiltinTypeConstantId(node, "Array", symbols)
-	if err != nil {
-		return err
-	}
-	c.emit(op.GetLocal, collectionLocal)
-	c.emit(op.IsType, arrayConstId)
-	genericJump := c.emit(op.JumpFalse, placeholderJumpAddress)
-
-	if err := c.compileArrayForLoop(node.Body, collectionLocal, bindingLocal); err != nil {
+	cursorLocal := c.allocateTempLocal()
+	genericJump := c.emit(op.CursorOrJump, placeholderJumpAddress, collectionLocal, cursorLocal)
+	if err := c.compileCursorLoop(cursorLocal, bindingLocal, func(continueJumps, breakJumps *[]int) error {
+		return c.compileLoopBlock(node.Body, continueJumps, breakJumps)
+	}); err != nil {
 		return err
 	}
 	endJump := c.emit(op.Jump, placeholderJumpAddress)
 
-	c.changeOperand(genericJump, len(c.currentInstructions()))
+	c.changeOperand(genericJump, len(c.currentInstructions()), collectionLocal, cursorLocal)
 	if err := c.compileIterableForLoop(node, node.Body, collectionLocal, bindingLocal, symbols); err != nil {
 		return err
 	}
@@ -791,45 +799,25 @@ func (c *Compiler) compileStmtForCollection(node ast.StmtFor) error {
 	return nil
 }
 
-func (c *Compiler) compileArrayForLoop(body ast.Block, collectionLocal, bindingLocal int) error {
-	indexLocal := c.allocateTempLocal()
-	zeroConst := c.addConstant(c.plugins.Prelude().Int(0))
-	oneConst := c.addConstant(c.plugins.Prelude().Int(1))
-
-	c.emit(op.Const, zeroConst)
-	c.emit(op.SetLocal, indexLocal)
-
-	loopStart := len(c.currentInstructions())
-	c.emit(op.GetLocal, indexLocal)
-	c.emit(op.GetLocal, collectionLocal)
-	c.emit(op.Len)
-	c.emit(op.LessThan)
-	jumpOut := c.emit(op.JumpFalse, placeholderJumpAddress)
-
-	c.emit(op.GetLocal, collectionLocal)
-	c.emit(op.GetLocal, indexLocal)
-	c.emit(op.GetIndex)
-	c.emit(op.SetLocal, bindingLocal)
+// compileArrayLoop walks the Array in collectionLocal with a cursor, storing each element in bindingLocal before running the body.
+// The cursor keeps the position, so a step is one instruction instead of the reads, comparison and addition an Int index takes, each of which boxed an Int.
+// compileCursorLoop walks the cursor in cursorLocal, storing each element in bindingLocal before running the body.
+// A step is one instruction, instead of the reads, comparison and addition an Int index takes, each of which boxed an Int.
+func (c *Compiler) compileCursorLoop(cursorLocal, bindingLocal int, compileBody func(continueJumps, breakJumps *[]int) error) error {
+	loopStart := c.emit(op.CursorNext, placeholderJumpAddress, cursorLocal, bindingLocal)
 
 	breakJumps := make([]int, 0)
 	continueJumps := make([]int, 0)
-	err := c.compileLoopBlock(body, &continueJumps, &breakJumps)
-	if err != nil {
+	if err := compileBody(&continueJumps, &breakJumps); err != nil {
 		return err
 	}
-
-	continueTarget := len(c.currentInstructions())
 	for _, pos := range continueJumps {
-		c.changeOperand(pos, continueTarget)
+		c.changeOperand(pos, loopStart)
 	}
-	c.emit(op.GetLocal, indexLocal)
-	c.emit(op.Const, oneConst)
-	c.emit(op.Add)
-	c.emit(op.SetLocal, indexLocal)
 	c.emit(op.Jump, loopStart)
 
 	endPos := len(c.currentInstructions())
-	c.changeOperand(jumpOut, endPos)
+	c.changeOperand(loopStart, endPos, cursorLocal, bindingLocal)
 	for _, pos := range breakJumps {
 		c.changeOperand(pos, endPos)
 	}
@@ -1004,11 +992,11 @@ func (c *Compiler) compileExprFor(node ast.ExprFor) error {
 		c.scopes[c.scopeIdx].symbols = prevSymbols
 	}()
 
-	arrayLocal := c.allocateTempLocal()
-	zeroConst := c.addConstant(c.plugins.Prelude().Int(0))
+	c.exprForDepth++
+	defer func() { c.exprForDepth-- }()
 
-	c.emit(op.Const, zeroConst)
-	c.emit(op.Array)
+	arrayLocal := c.allocateTempLocal()
+	c.emit(op.ArrayBuilder)
 	c.emit(op.SetLocal, arrayLocal)
 
 	if node.CollectionExpr != nil || node.CollectionIdent != nil {
@@ -1045,9 +1033,13 @@ func (c *Compiler) compileExprFor(node ast.ExprFor) error {
 	for _, pos := range breakJumps {
 		c.changeOperand(pos, endPos)
 	}
-	c.emit(op.GetLocal, arrayLocal)
+	c.emit(op.FinishArray, arrayLocal)
 	return nil
 }
+
+// maxCursorLoopDepth is how deeply for expressions nest before an inner one stops getting a loop of its own for an Array or a String.
+// Each loop that has one compiles its body twice, once walking a cursor and once for any other @Iterable, so nesting doubles the code at every level; past this depth only the @Iterable loop is compiled, which handles an Array and a String too.
+const maxCursorLoopDepth = 3
 
 func (c *Compiler) compileExprForCollection(node ast.ExprFor, arrayLocal int) error {
 	if node.CollectionIdent == nil || node.CollectionExpr == nil {
@@ -1073,71 +1065,32 @@ func (c *Compiler) compileExprForCollection(node ast.ExprFor, arrayLocal int) er
 	}
 	c.emit(op.SetLocal, collectionLocal)
 
-	arrayConstId, err := c.resolveBuiltinTypeConstantId(node, "Array", symbols)
-	if err != nil {
-		return err
+	if c.exprForDepth > maxCursorLoopDepth {
+		if err := c.compileGenericIterableForExprLoop(node, node.Body, collectionLocal, bindingLocal, arrayLocal, symbols); err != nil {
+			return err
+		}
+		c.emit(op.FinishArray, arrayLocal)
+		return nil
 	}
-	c.emit(op.GetLocal, collectionLocal)
-	c.emit(op.IsType, arrayConstId)
-	genericJump := c.emit(op.JumpFalse, placeholderJumpAddress)
 
-	if err := c.compileArrayForExprLoop(node.Body, collectionLocal, bindingLocal, arrayLocal); err != nil {
+	cursorLocal := c.allocateTempLocal()
+	genericJump := c.emit(op.CursorOrJump, placeholderJumpAddress, collectionLocal, cursorLocal)
+	c.emit(op.GetLocal, cursorLocal)
+	c.emit(op.ReserveLocal, arrayLocal)
+	if err := c.compileCursorLoop(cursorLocal, bindingLocal, func(continueJumps, breakJumps *[]int) error {
+		return c.compileExprForBlock(node.Body, arrayLocal, continueJumps, breakJumps)
+	}); err != nil {
 		return err
 	}
 	endJump := c.emit(op.Jump, placeholderJumpAddress)
 
-	c.changeOperand(genericJump, len(c.currentInstructions()))
+	c.changeOperand(genericJump, len(c.currentInstructions()), collectionLocal, cursorLocal)
 	if err := c.compileGenericIterableForExprLoop(node, node.Body, collectionLocal, bindingLocal, arrayLocal, symbols); err != nil {
 		return err
 	}
 
 	c.changeOperand(endJump, len(c.currentInstructions()))
-	c.emit(op.GetLocal, arrayLocal)
-	return nil
-}
-
-func (c *Compiler) compileArrayForExprLoop(body ast.ExprForBody, collectionLocal, bindingLocal, arrayLocal int) error {
-	indexLocal := c.allocateTempLocal()
-	zeroConst := c.addConstant(c.plugins.Prelude().Int(0))
-	oneConst := c.addConstant(c.plugins.Prelude().Int(1))
-
-	c.emit(op.Const, zeroConst)
-	c.emit(op.SetLocal, indexLocal)
-
-	loopStart := len(c.currentInstructions())
-	c.emit(op.GetLocal, indexLocal)
-	c.emit(op.GetLocal, collectionLocal)
-	c.emit(op.Len)
-	c.emit(op.LessThan)
-	jumpOut := c.emit(op.JumpFalse, placeholderJumpAddress)
-
-	c.emit(op.GetLocal, collectionLocal)
-	c.emit(op.GetLocal, indexLocal)
-	c.emit(op.GetIndex)
-	c.emit(op.SetLocal, bindingLocal)
-
-	breakJumps := make([]int, 0)
-	continueJumps := make([]int, 0)
-	err := c.compileExprForBlock(body, arrayLocal, &continueJumps, &breakJumps)
-	if err != nil {
-		return err
-	}
-
-	continueTarget := len(c.currentInstructions())
-	for _, pos := range continueJumps {
-		c.changeOperand(pos, continueTarget)
-	}
-	c.emit(op.GetLocal, indexLocal)
-	c.emit(op.Const, oneConst)
-	c.emit(op.Add)
-	c.emit(op.SetLocal, indexLocal)
-	c.emit(op.Jump, loopStart)
-
-	endPos := len(c.currentInstructions())
-	c.changeOperand(jumpOut, endPos)
-	for _, pos := range breakJumps {
-		c.changeOperand(pos, endPos)
-	}
+	c.emit(op.FinishArray, arrayLocal)
 	return nil
 }
 
@@ -1219,18 +1172,29 @@ func (c *Compiler) compileExprForBlock(body ast.ExprForBody, arrayLocal int, con
 			return err
 		}
 		var value ast.Expr
+		isVar := false
 		switch d := decl.(type) {
 		case *ast.DeclVariable:
 			value = d.Value
+			isVar = true
 		case *ast.DeclConstant:
 			value = d.Value
 		}
 		c.breakpoint(decl)
-		err = c.Compile(value)
+		celled, err := c.compileInitializer(sym, value)
 		if err != nil {
 			return err
 		}
+		if celled {
+			c.emit(op.SetLocalCell, local)
+			continue
+		}
+		c.ensureLocalSlot(local)
+		c.scopes[c.scopeIdx].locals[local] = sym
 		c.emit(op.SetLocal, local)
+		if isVar && sym.IsCaptured {
+			c.emit(op.WrapLocal, local)
+		}
 	}
 	for _, stmt := range body.Stmts {
 		err := c.compileExprForStatement(stmt, arrayLocal, continueJumps, breakJumps)
@@ -1245,13 +1209,10 @@ func (c *Compiler) compileExprForStatement(stmt ast.Statement, arrayLocal int, c
 	c.breakpoint(stmt)
 	switch stmt := stmt.(type) {
 	case *ast.StmtExpr:
-		c.emit(op.GetLocal, arrayLocal)
-		err := c.Compile(stmt.Expr)
-		if err != nil {
+		if err := c.Compile(stmt.Expr); err != nil {
 			return err
 		}
-		c.emit(op.ArrayAppend)
-		c.emit(op.SetLocal, arrayLocal)
+		c.emit(op.AppendLocal, arrayLocal)
 		return nil
 	case ast.StmtBreak:
 		pos := c.emit(op.Jump, placeholderJumpAddress)
@@ -1261,12 +1222,15 @@ func (c *Compiler) compileExprForStatement(stmt ast.Statement, arrayLocal int, c
 		pos := c.emit(op.Jump, placeholderJumpAddress)
 		*continueJumps = append(*continueJumps, pos)
 		return nil
+	case *ast.StmtAssign:
+		// An assignment changes a variable and adds nothing to the result.
+		return c.Compile(stmt)
 	case ast.StmtIf:
 		return c.compileExprForIfInLoop(stmt, arrayLocal, continueJumps, breakJumps)
 	case ast.StmtSwitch:
 		return c.compileExprForSwitchInLoop(stmt, arrayLocal, continueJumps, breakJumps)
 	default:
-		return errAt(stmt, "not allowed in a for expression", "only an expression, if, switch, break or continue may appear here")
+		return errAt(stmt, "not allowed in a for expression", "only an expression, an assignment, if, switch, break or continue may appear here")
 	}
 }
 
@@ -1676,7 +1640,7 @@ func (c *Compiler) compileSymbol(sym *ast.Symbol) error {
 	case *ast.DeclFunc:
 		// Skip promoted nested functions at file/module scope.
 		// DeclTable promotion causes inner DeclFuncs to appear at module level, but they must be compiled in their enclosing function's scope so that free variable captures work correctly.
-		if sym.Scope != ast.FreeScope && decl.Impl != nil && decl.Impl.Symbols != nil {
+		if !decl.IsLocal && sym.Scope != ast.FreeScope && decl.Impl != nil && decl.Impl.Symbols != nil {
 			parentST := decl.Impl.Symbols.Parent
 			if parentST != nil {
 				if _, isFunc := parentST.OpenedBy.(*ast.ExprFunc); isFunc {
@@ -1703,21 +1667,30 @@ func (c *Compiler) compileSymbol(sym *ast.Symbol) error {
 		}
 
 		symbols := decl.Impl.Symbols
-		freeMapping := map[int]int{}
-		freeCount := 0
-		if symbols != nil {
-			for i, parentSym := range symbols.FreeSymbols {
-				if needsCapture(parentSym) {
-					freeMapping[i] = freeCount
-					freeCount++
-				}
+		freeMapping, freeCount := captureMapping(symbols)
+		// A closure calling itself captures a cell made before its body, filled once the closure exists; the bare function would lack its captures. The cell of one its function hoisted is already there.
+		selfCell := -1
+		delete(c.undeclared, sym.Original())
+		if orig := sym.Original(); c.celled[orig] && orig.LocalId != nil {
+			selfCell = *orig.LocalId
+		} else if freeCount > 0 && capturesItself(symbols, orig) {
+			selfCell = c.allocateTempLocal()
+			orig := sym.Original()
+			orig.LocalId = &selfCell
+			if c.celled == nil {
+				c.celled = map[*ast.Symbol]bool{}
 			}
+			c.celled[orig] = true
+			c.emit(op.ConstVoid)
+			c.emit(op.SetLocal, selfCell)
+			c.emit(op.WrapLocal, selfCell)
+			freeMapping, freeCount = captureMapping(symbols)
 		}
 
 		c.enterScope(symbols)
 		c.scopes[c.scopeIdx].freeMapping = freeMapping
 
-		for _, child := range decl.Impl.Symbols.Symbols {
+		for _, child := range ast.Sorted(decl.Impl.Symbols.Symbols) {
 			if child.Decl == nil || child.Scope == ast.FreeScope {
 				continue
 			}
@@ -1726,6 +1699,7 @@ func (c *Compiler) compileSymbol(sym *ast.Symbol) error {
 				return err
 			}
 		}
+		c.hoistLocalFunctions(decl.Impl.Symbols)
 		err = c.compileFuncBody(decl.Impl.Impl)
 		if err != nil {
 			return err
@@ -1759,6 +1733,11 @@ func (c *Compiler) compileSymbol(sym *ast.Symbol) error {
 					return err
 				}
 			}
+			if selfCell >= 0 {
+				c.emit(op.MakeClosure, *origSym.ConstantId, freeCount)
+				c.emit(op.SetLocalCell, selfCell)
+				return nil
+			}
 			localId := c.allocateTempLocal()
 			sym.LocalId = &localId
 			c.emit(op.MakeClosure, *origSym.ConstantId, freeCount)
@@ -1777,6 +1756,7 @@ func (c *Compiler) compileSymbol(sym *ast.Symbol) error {
 		switch decl.ExportScope() {
 		case ast.ExportScopeInternal, ast.ExportScopePublic:
 			c.enterScope(sym.ChildTable)
+			c.reserveLocalSlots(sym)
 
 			c.breakpoint(decl)
 			err := c.Compile(decl.Value)
@@ -1795,9 +1775,13 @@ func (c *Compiler) compileSymbol(sym *ast.Symbol) error {
 				return errInvariant(sym.Decl, "the local %s was never given a local slot, which the analyzer assigns before compilation", decl.Name.Value)
 			}
 			c.breakpoint(decl)
-			err := c.Compile(decl.Value)
+			celled, err := c.compileInitializer(sym, decl.Value)
 			if err != nil {
 				return err
+			}
+			if celled {
+				c.emit(op.SetLocalCell, *sym.LocalId)
+				return nil
 			}
 
 			c.ensureLocalSlot(*sym.LocalId)
@@ -1826,6 +1810,7 @@ func (c *Compiler) compileSymbol(sym *ast.Symbol) error {
 		switch decl.ExportScope() {
 		case ast.ExportScopeInternal, ast.ExportScopePublic:
 			c.enterScope(sym.ChildTable)
+			c.reserveLocalSlots(sym)
 
 			c.breakpoint(decl)
 			err := c.Compile(decl.Value)
@@ -1844,9 +1829,13 @@ func (c *Compiler) compileSymbol(sym *ast.Symbol) error {
 				return errInvariant(sym.Decl, "the local %s was never given a local slot, which the analyzer assigns before compilation", decl.Name.Value)
 			}
 			c.breakpoint(decl)
-			err := c.Compile(decl.Value)
+			celled, err := c.compileInitializer(sym, decl.Value)
 			if err != nil {
 				return err
+			}
+			if celled {
+				c.emit(op.SetLocalCell, *sym.LocalId)
+				return nil
 			}
 
 			c.ensureLocalSlot(*sym.LocalId)
@@ -1921,10 +1910,78 @@ func (c *Compiler) compileModuleIfNeeded(moduleName registry.LogicalURI, id int)
 	return c.compileContextModule(module, id)
 }
 
-func (c *Compiler) compileContextModule(module *ast.ContextModule, id int) error {
+// compileInitializer compiles a local's value, and reports whether the local lives in a cell. A closure in the value that calls the local captures a cell made beforehand, filled once the value is done; read in the value itself, the local has nothing to give yet.
+func (c *Compiler) compileInitializer(sym *ast.Symbol, value ast.Expr) (bool, error) {
+	orig := sym.Original()
+	celled := capturedBy(orig, value)
+	if celled {
+		if c.celled == nil {
+			c.celled = map[*ast.Symbol]bool{}
+		}
+		c.celled[orig] = true
+		c.ensureLocalSlot(*sym.LocalId)
+		c.scopes[c.scopeIdx].locals[*sym.LocalId] = sym
+		c.emit(op.ConstVoid)
+		c.emit(op.SetLocal, *sym.LocalId)
+		c.emit(op.WrapLocal, *sym.LocalId)
+	}
+	if c.initializing == nil {
+		c.initializing = map[*ast.Symbol]struct{}{}
+	}
+	c.initializing[orig] = struct{}{}
+	defer delete(c.initializing, orig)
+	return celled, c.Compile(value)
+}
+
+// capturedBy tells whether a closure within node reads sym.
+func capturedBy(sym *ast.Symbol, node ast.Node) bool {
+	if node == nil {
+		return false
+	}
+	found := false
+	// EnumerateChildNodes yields every descendant; recursing into each again would visit a node at depth d about 2^d times.
+	visit := func(n ast.Node) {
+		if id, ok := n.(*ast.ExprIdentifier); ok && id.Symbol != nil && isCapture(id.Symbol) && id.Symbol.Original() == sym {
+			found = true
+		}
+	}
+	visit(node)
+	node.EnumerateChildNodes(visit)
+	return found
+}
+
+// isCapture tells a read across a function boundary, from a closure, from one in the same frame.
+func isCapture(symbol *ast.Symbol) bool {
+	return symbol.Scope == ast.FreeScope && symbol.LocalId == nil
+}
+
+// localRead is the instruction reading a local of this frame.
+func (c *Compiler) localRead(sym *ast.Symbol) op.Opcode {
+	if c.inCell(sym) {
+		return op.GetLocalCell
+	}
+	return op.GetLocal
+}
+
+// inCell tells whether a local lives in an UpvalueCell: a captured var, or a local its own initializer captures.
+func (c *Compiler) inCell(sym *ast.Symbol) bool {
+	if _, isVar := sym.Decl.(*ast.DeclVariable); isVar && sym.IsCaptured {
+		return true
+	}
+	return c.celled[sym.Original()]
+}
+
+func (c *Compiler) compileContextModule(module *ast.ContextModule, id int) (err error) {
 	if scope := c.globals[id]; scope != nil {
 		return nil
 	}
+	// An error deep in a function body returns without leaving the scopes it entered, and compiling goes on after a module of the main package fails: what follows must not compile inside them.
+	scopes, scopeIdx, funcDepth := len(c.scopes), c.scopeIdx, c.funcDepth
+	defer func() {
+		if err != nil {
+			c.scopes, c.scopeIdx, c.funcDepth = c.scopes[:scopes], scopeIdx, funcDepth
+		}
+	}()
 	// Prevent double compilation when the same module is imported under different global IDs (e.g. prelude imported by both fmt and main).
 	if firstId, ok := c.compiledModules[module]; ok {
 		c.globals[id] = c.globals[firstId]
@@ -1936,7 +1993,7 @@ func (c *Compiler) compileContextModule(module *ast.ContextModule, id int) error
 	}
 	c.enterScope(module.Symbols)
 
-	for _, sym := range module.Symbols.Symbols {
+	for _, sym := range ast.Sorted(module.Symbols.Symbols) {
 		if sym.Decl == nil {
 			continue
 		}
@@ -1952,7 +2009,7 @@ func (c *Compiler) compileContextModule(module *ast.ContextModule, id int) error
 		if src.Symbols == nil {
 			continue
 		}
-		for _, sym := range src.Symbols.Symbols {
+		for _, sym := range ast.Sorted(src.Symbols.Symbols) {
 			if sym.Decl == nil {
 				continue
 			}
@@ -1970,7 +2027,7 @@ func (c *Compiler) compileContextModule(module *ast.ContextModule, id int) error
 		}
 	}
 
-	for _, sym := range module.Symbols.Symbols {
+	for _, sym := range ast.Sorted(module.Symbols.Symbols) {
 		if sym.Decl == nil || !isFileScopeDecl(sym) {
 			continue
 		}
@@ -2023,7 +2080,7 @@ func (c *Compiler) declareDebugGlobals(module *ast.ContextModule) {
 		if table == nil {
 			continue
 		}
-		for _, sym := range table.Symbols {
+		for _, sym := range ast.Sorted(table.Symbols) {
 			if sym == nil || sym.GlobalId == nil || sym.Scope == ast.FreeScope {
 				continue
 			}
@@ -2044,7 +2101,7 @@ func (c *Compiler) compileSourceFileDecls(node *ast.SourceFile) error {
 
 	c.enterScope(node.Symbols)
 
-	for _, sym := range node.Symbols.Symbols {
+	for _, sym := range ast.Sorted(node.Symbols.Symbols) {
 		if sym.Decl == nil {
 			return errUndeclaredSymbol(sym)
 		}
@@ -2081,7 +2138,7 @@ func ModuleSymbol(module *ast.ContextModule) *ast.Symbol {
 		if file.Symbols == nil {
 			continue
 		}
-		for _, sym := range file.Symbols.Symbols {
+		for _, sym := range ast.Sorted(file.Symbols.Symbols) {
 			if sym == nil || sym.Decl == nil {
 				continue
 			}
@@ -2137,7 +2194,7 @@ func (c *Compiler) CompileSourceFileIncremental(node *ast.SourceFile) (int, erro
 
 	c.enterScope(node.Symbols)
 
-	for _, sym := range node.Symbols.Symbols {
+	for _, sym := range ast.Sorted(node.Symbols.Symbols) {
 		if sym.Decl == nil {
 			c.leaveScope()
 			return fail(errUndeclaredSymbol(sym))
@@ -2204,7 +2261,7 @@ func (c *Compiler) CompileSourceFileIncremental(node *ast.SourceFile) (int, erro
 
 func (c *Compiler) compileModuleValue(module *ast.ContextModule) error {
 	exports := make([]*ast.Symbol, 0, len(module.Symbols.Symbols))
-	for _, sym := range module.Symbols.Symbols {
+	for _, sym := range ast.Sorted(module.Symbols.Symbols) {
 		if sym.Decl == nil {
 			continue
 		}
@@ -2243,11 +2300,15 @@ func (c *Compiler) compileModuleValue(module *ast.ContextModule) error {
 	info.Attributes = attributes
 	info.Declarations = make([]runtime.ModuleDeclaration, 0, len(exports))
 	for _, sym := range exports {
-		info.Declarations = append(info.Declarations, runtime.ModuleDeclaration{
+		declaration := runtime.ModuleDeclaration{
 			Name:       sym.Name,
 			Decl:       sym.Decl,
 			Attributes: c.symbolAttributes[sym],
-		})
+		}
+		if _, ok := sym.Decl.(*ast.DeclVariable); ok {
+			declaration.VariableGlobal = sym.GlobalId
+		}
+		info.Declarations = append(info.Declarations, declaration)
 	}
 	c.emit(op.Module, c.addConstant(info))
 	return nil
@@ -2285,7 +2346,7 @@ func moduleImports(module *ast.ContextModule) []string {
 		if file == nil || file.Decls == nil {
 			continue
 		}
-		for _, sym := range file.Decls.Symbols {
+		for _, sym := range ast.Sorted(file.Decls.Symbols) {
 			if sym == nil {
 				continue
 			}
@@ -2766,7 +2827,7 @@ func (c *Compiler) findImportedModuleByPrefix(module *ast.ContextModule, ref ast
 		}
 		return nil
 	}
-	for _, sym := range module.Symbols.Symbols {
+	for _, sym := range ast.Sorted(module.Symbols.Symbols) {
 		if match := visitImport(sym); match != nil {
 			return match
 		}
@@ -2775,7 +2836,7 @@ func (c *Compiler) findImportedModuleByPrefix(module *ast.ContextModule, ref ast
 		if file == nil || file.Symbols == nil {
 			continue
 		}
-		for _, sym := range file.Symbols.Symbols {
+		for _, sym := range ast.Sorted(file.Symbols.Symbols) {
 			if match := visitImport(sym); match != nil {
 				return match
 			}
@@ -2866,7 +2927,7 @@ func (c *Compiler) compileIdentAssign(target *ast.ExprIdentifier, augOp token.To
 
 		// Use the symbol's own LocalId (covers promoted locals too).
 		if symbol.LocalId != nil {
-			if _, isVar := symbol.Decl.(*ast.DeclVariable); isVar && symbol.IsCaptured {
+			if c.inCell(symbol) {
 				c.emit(op.SetLocalCell, *symbol.LocalId)
 			} else {
 				c.emit(op.SetLocal, *symbol.LocalId)
@@ -2875,7 +2936,7 @@ func (c *Compiler) compileIdentAssign(target *ast.ExprIdentifier, augOp token.To
 		}
 
 		if sym.LocalId != nil {
-			if _, isVar := sym.Decl.(*ast.DeclVariable); isVar && sym.IsCaptured {
+			if c.inCell(sym) {
 				c.emit(op.SetLocalCell, *sym.LocalId)
 			} else {
 				c.emit(op.SetLocal, *sym.LocalId)

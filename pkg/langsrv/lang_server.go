@@ -131,6 +131,7 @@ func init() {
 			methodTypeHierarchySupertypes:          typedMethod(ls.typeHierarchySupertypes),
 			methodTypeHierarchySubtypes:            typedMethod(ls.typeHierarchySubtypes),
 			methodTextDocumentDiagnostic:           typedMethod(ls.textDocumentDiagnostic),
+			protocol.MethodWorkspaceExecuteCommand: executeCommandMethod(ls.workspaceExecuteCommand),
 		},
 		onInitialize: ls.readDiagnosticSupport,
 	}

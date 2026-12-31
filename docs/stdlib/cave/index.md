@@ -175,9 +175,9 @@ Marks a field as a local dependency with a path.
 
 #### Fields
 
-| Field  | Description                       |
-| ------ | --------------------------------- |
-| `path` | The local path to the dependency. |
+| Field  | Description                                                                            |
+| ------ | -------------------------------------------------------------------------------------- |
+| `path` | The local path to the dependency: absolute, or relative to the folder of the Cavefile. |
 
 ---
 

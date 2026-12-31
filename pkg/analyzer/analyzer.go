@@ -117,6 +117,7 @@ func (a *Analyzer) Analyze(module *ast.ContextModule, reserveModule bool) ([]Ana
 	a.resolveIdentifiers(module)
 	a.assignLocalIDs(module)
 	a.assignModuleIDs(module, reserveModule)
+	a.assignLocalFunctionIDs(module)
 	a.assignTypeSymbols(module)
 
 	errs := a.validateStaticRefs(module)
@@ -126,13 +127,32 @@ func (a *Analyzer) Analyze(module *ast.ContextModule, reserveModule bool) ([]Ana
 	return errs, module
 }
 
+// assignLocalFunctionIDs gives the functions declared in function bodies their constant slot; those of the module get theirs in assignModuleIDs.
+func (a *Analyzer) assignLocalFunctionIDs(module *ast.ContextModule) {
+	walkNode(module, func(node ast.Node) {
+		fn, ok := node.(*ast.ExprFunc)
+		if !ok || fn.Symbols == nil {
+			return
+		}
+		for _, sym := range ast.Sorted(fn.Symbols.Symbols) {
+			if sym == nil || sym.Scope == ast.FreeScope {
+				continue
+			}
+			if decl, ok := sym.Decl.(*ast.DeclFunc); ok && decl.IsLocal && sym.ConstantId == nil {
+				id := a.allocateTypeConstantId()
+				sym.ConstantId = &id
+			}
+		}
+	})
+}
+
 func (a *Analyzer) assignModuleIDs(module *ast.ContextModule, reserveModule bool) {
 	moduleGlobal := -1
 	if reserveModule {
 		moduleGlobal = a.reserveModuleGlobal(module.Name)
 	}
 
-	for _, sym := range module.Symbols.Symbols {
+	for _, sym := range ast.Sorted(module.Symbols.Symbols) {
 		if sym == nil || sym.Decl == nil {
 			continue
 		}
@@ -202,7 +222,7 @@ func (a *Analyzer) assignModuleIDs(module *ast.ContextModule, reserveModule bool
 		if file == nil || file.Symbols == nil {
 			continue
 		}
-		for _, sym := range file.Symbols.Symbols {
+		for _, sym := range ast.Sorted(file.Symbols.Symbols) {
 			if sym == nil || sym.Decl == nil {
 				continue
 			}
@@ -276,7 +296,8 @@ func (a *Analyzer) AnalyzeSourceFile(module *ast.ContextModule, file *ast.Source
 	a.populateFunctionParams(module)
 
 	// Add new symbols from module.Decls to module.Symbols for cross-file resolution.
-	for name, declSym := range module.Decls.Symbols {
+	for _, name := range ast.SortedNames(module.Decls.Symbols) {
+		declSym := module.Decls.Symbols[name]
 		if declSym == nil || declSym.Decl == nil {
 			continue
 		}

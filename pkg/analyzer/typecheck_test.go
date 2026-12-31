@@ -526,3 +526,16 @@ func TestAnInterpolatedExpressionIsCheckedLikeAnyOther(t *testing.T) {
 	expectError(t, "fn two(a, b) { a }\nfn main() { \"\\(two(1))\" }", "wrong number of arguments", "two takes 2, got 1")
 	expectClean(t, "fn main(value) { \"\\(value)\" }")
 }
+
+// A function hint promises what the function returns, and a function that declares something else breaks it (#202).
+func TestAFunctionHintsResultIsChecked(t *testing.T) {
+	const runIt = "data Done {}\ndata Other {}\nunion Outcome { Done, Other }\nfn runIt(body: fn() -> Outcome) -> Outcome { body() }\n"
+	expectError(t, runIt+"fn main() { runIt(fn() -> Int { 1 }) }", "wrong argument type", "declared fn() -> Outcome, got fn() -> Int")
+	expectError(t, runIt+"fn named() -> Int { 1 }\nfn main() { runIt(named) }", "wrong argument type", "declared fn() -> Outcome, got fn() -> Int")
+	expectError(t, "fn mk() -> fn() -> Int { fn() -> String { \"\" } }", "wrong return type", "mk returns fn() -> Int, got fn() -> String")
+
+	expectClean(t, runIt+"fn main() { runIt(fn() -> Outcome { Done() }) }")
+	expectClean(t, runIt+"fn main() { runIt(fn() -> Done { Done() }) }")
+	// Only a declared result is compared: what an unhinted function returns is not certain enough to report.
+	expectClean(t, runIt+"fn main() { runIt(fn() { 1 }) }")
+}

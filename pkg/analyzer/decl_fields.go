@@ -19,7 +19,7 @@ func populateDeclTableFieldDecls(dt *ast.DeclTable) {
 	if dt == nil {
 		return
 	}
-	for _, sym := range dt.Symbols {
+	for _, sym := range ast.Sorted(dt.Symbols) {
 		if sym == nil || sym.Decl == nil {
 			continue
 		}

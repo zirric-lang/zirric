@@ -168,7 +168,7 @@ func (a *Analyzer) findImportedModuleByPrefix(module *ast.ContextModule, ref ast
 		}
 		return nil
 	}
-	for _, sym := range module.Symbols.Symbols {
+	for _, sym := range ast.Sorted(module.Symbols.Symbols) {
 		if match := visitImport(sym); match != nil {
 			return match
 		}
@@ -177,7 +177,7 @@ func (a *Analyzer) findImportedModuleByPrefix(module *ast.ContextModule, ref ast
 		if file == nil || file.Symbols == nil {
 			continue
 		}
-		for _, sym := range file.Symbols.Symbols {
+		for _, sym := range ast.Sorted(file.Symbols.Symbols) {
 			if match := visitImport(sym); match != nil {
 				return match
 			}
@@ -218,14 +218,23 @@ func findSymbolByName(module *ast.ContextModule, name string) *ast.Symbol {
 	return nil
 }
 
+// walkNode visits node and its descendants once each.
+// EnumerateChildNodes already yields every descendant, so recursing into each of them would visit a node at depth d about 2^d times.
 func walkNode(node ast.Node, visit func(ast.Node)) {
 	if node == nil {
 		return
 	}
 	visit(node)
-	node.EnumerateChildNodes(func(child ast.Node) {
-		walkNode(child, visit)
-	})
+	if module, ok := node.(*ast.ContextModule); ok {
+		// A module yields only its files, not what is in them.
+		for _, file := range module.Files {
+			if file != nil {
+				walkNode(file, visit)
+			}
+		}
+		return
+	}
+	node.EnumerateChildNodes(visit)
 }
 
 func validateExprSwitchDefaultLast(n *ast.ExprSwitch) []AnalysisError {

@@ -255,6 +255,8 @@ fn process(value: @Countable @Iterable) {
 }
 ```
 
+A function fits a function type when it takes as many parameters and its declared return type fits `R`: `transform(items, fn(i) -> Int { i })` is reported, since the function promises an `Int` where `String` is expected. A function with no `->` of its own fits any `R`, and parameter types are not compared, since how a function treats its arguments is its own business. Like every hint, this is checked by analysis only; nothing checks at runtime what a function passed this way actually returns.
+
 ### Optional and Result Shorthands
 
 `T?` and `T!` are shorthands for the two prelude unions that wrap a value:

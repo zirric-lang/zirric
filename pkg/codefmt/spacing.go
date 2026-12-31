@@ -29,6 +29,7 @@ var noSpaceBefore = map[token.TokenType]bool{
 	token.RPAREN:       true,
 	token.RBRACKET:     true,
 	token.COMMA:        true,
+	token.SEMICOLON:    true,
 	token.COLON:        true,
 	token.DOT:          true,
 	token.QUESTION_DOT: true,

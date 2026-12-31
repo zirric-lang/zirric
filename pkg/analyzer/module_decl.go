@@ -63,7 +63,7 @@ func fileModuleDecl(file *ast.SourceFile) *ast.DeclModule {
 	if file.Decls == nil {
 		return nil
 	}
-	for _, sym := range file.Decls.Symbols {
+	for _, sym := range ast.Sorted(file.Decls.Symbols) {
 		if sym == nil || sym.Decl == nil {
 			continue
 		}

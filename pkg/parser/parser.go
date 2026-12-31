@@ -88,7 +88,11 @@ func (p *Parser) ParseSourceFile() *ast.SourceFile {
 	p.curSymbolTable = p.srcFile.Decls
 
 	inPosition := IN_INITIAL
+	afterStatement := false
 	for p.curToken.Type != token.EOF {
+		if p.skipSeparator(&afterStatement) {
+			continue
+		}
 		stmt, childDecls := p.parseStatementInContext(inPosition, nil)
 		inPosition = IN_GLOBAL
 		if stmt != nil {
@@ -520,7 +524,7 @@ func (p *Parser) parseExternValueDecl(externTok token.Token, annos ast.Attribute
 	return extern
 }
 
-func (p *Parser) parseFunctionDecl(_ StatementPosition, annos ast.AttributeChain) *ast.DeclFunc {
+func (p *Parser) parseFunctionDecl(pos StatementPosition, annos ast.AttributeChain) *ast.DeclFunc {
 	funcTok, _ := p.expect(token.FUNCTION)
 	nameTok, _ := p.expect(token.IDENT)
 
@@ -562,6 +566,7 @@ func (p *Parser) parseFunctionDecl(_ StatementPosition, annos ast.AttributeChain
 	decl := ast.MakeDeclFunc(funcTok, ast.MakeIdentifier(nameTok), impl)
 	decl.Attributes = annos
 	decl.ReturnType = returnType
+	decl.IsLocal = pos >= IN_FUNC
 	sym := p.curSymbolTable.Insert(decl)
 	sym.ChildTable = impl.Decls
 	return decl
@@ -976,6 +981,25 @@ func (p *Parser) parseExpr() ast.Expr {
 	return expr
 }
 
+// skipSeparator steps over a `;` that ends the statement before it, and reports one with no statement to end, as at the start of a block or doubled.
+// Statements need no separator, so a `;` only lets two of them share a line; anywhere but between statements it is an error.
+func (p *Parser) skipSeparator(afterStatement *bool) bool {
+	if !p.curIs(token.SEMICOLON) {
+		*afterStatement = true
+		return false
+	}
+	if !*afterStatement {
+		p.detectError(ParseError{
+			Token:   p.curToken,
+			Summary: `unexpected ";"`,
+			Details: "a semicolon ends a statement, and there is no statement before this one to end",
+		})
+	}
+	*afterStatement = false
+	p.nextToken()
+	return true
+}
+
 func (p *Parser) parseStmtBlock(pos StatementPosition) ast.Block {
 	block := make([]ast.Statement, 0)
 
@@ -984,9 +1008,13 @@ func (p *Parser) parseStmtBlock(pos StatementPosition) ast.Block {
 		blockPos = IN_FOR
 	}
 
+	afterStatement := false
 	for !p.curIs(token.RBRACE, token.RBRACKET, token.RPAREN) {
 		if p.curIs(token.EOF) {
 			break
+		}
+		if p.skipSeparator(&afterStatement) {
+			continue
 		}
 		stmt, decls := p.parseAnnotatedStatementDeclaration(blockPos)
 		if len(decls) > 0 {
@@ -1012,9 +1040,13 @@ func (p *Parser) parseExprForBlock(symbols *ast.DeclTable) ast.ExprForBody {
 	prevSymbols := p.curSymbolTable
 	p.curSymbolTable = symbols
 
+	afterStatement := false
 	for !p.curIs(token.RBRACE, token.RBRACKET, token.RPAREN) {
 		if p.curIs(token.EOF) {
 			break
+		}
+		if p.skipSeparator(&afterStatement) {
+			continue
 		}
 		annos := p.parseAttributeChain()
 		if p.curIs(token.CONST, token.VAR) {
@@ -1052,16 +1084,15 @@ func (p *Parser) parseExprForBlock(symbols *ast.DeclTable) ast.ExprForBody {
 			seenStmt = true
 			continue
 		}
-		stmtTok := p.curToken
-		expr := p.parseExpr()
-		if expr == nil {
+		stmt := p.parseExprStmt()
+		if stmt == nil {
 			// No progress was made; advance past the unrecognized token to prevent an infinite loop.
 			if !p.curIs(token.RBRACE, token.RBRACKET, token.RPAREN, token.EOF) {
 				p.nextToken()
 			}
 			continue
 		}
-		stmts = append(stmts, ast.MakeStmtExpr(stmtTok, expr))
+		stmts = append(stmts, stmt)
 		seenStmt = true
 	}
 	p.curSymbolTable = prevSymbols

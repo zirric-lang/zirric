@@ -28,6 +28,8 @@ type ModuleDeclaration struct {
 	Name       string
 	Decl       ast.Decl
 	Attributes map[TypeId]int
+	// VariableGlobal is the global slot of a variable, which the module value reads on every lookup rather than holding a copy of.
+	VariableGlobal *int
 }
 
 // Inspect implements RuntimeValue.

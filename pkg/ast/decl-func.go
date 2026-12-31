@@ -15,6 +15,8 @@ type DeclFunc struct {
 	Impl       *ExprFunc
 	Attributes AttributeChain
 	ReturnType TypeExpr
+	// IsLocal marks a function declared in a function body, which is visible in that body only.
+	IsLocal bool
 
 	Docs *Docs
 }
@@ -43,6 +45,9 @@ func (e DeclFunc) DeclOverview() string {
 }
 
 func (e DeclFunc) ExportScope() ExportScope {
+	if e.IsLocal {
+		return ExportScopeLocal
+	}
 	if e.Name.Value[0] == '_' {
 		return ExportScopeInternal
 	}

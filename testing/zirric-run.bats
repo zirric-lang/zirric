@@ -74,3 +74,27 @@ ZF
   [ "$status" -eq 0 ]
   [[ "$output" != *"the sub module ran"* ]]
 }
+
+@test "a file named by an absolute path runs in its own project, wherever zirric runs" {
+  # The absolute path used to be joined onto the working directory, naming a file that does not exist.
+  setup_fixture "$BATS_TEST_DIRNAME/zirric-run-fixtures/package"
+
+  cd /
+  run_zirric run "$TEST_PROJECT_DIR/main.zirr"
+  [ "$status" -eq 0 ]
+  [[ "$output" == *"hi from lib"* ]]
+
+  cd "$TEST_PROJECT_DIR/lib"
+  run_zirric run "$TEST_PROJECT_DIR/main.zirr"
+  [ "$status" -eq 0 ]
+  [[ "$output" == *"hi from lib"* ]]
+}
+
+@test "a file in a subfolder of its project runs in that project" {
+  setup_fixture "$BATS_TEST_DIRNAME/zirric-run-fixtures/package"
+
+  cd lib
+  run_zirric run ../main.zirr
+  [ "$status" -eq 0 ]
+  [[ "$output" == *"hi from lib"* ]]
+}

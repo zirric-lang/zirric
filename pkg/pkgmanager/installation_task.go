@@ -81,6 +81,14 @@ func (t *InstallationTask) Run(ctx context.Context) ([]registry.ResolvedPackage,
 		}
 
 		if t.ReadOnly {
+			if pkg, err := t.tryResolveOffline(ctx, dependency); err != nil {
+				return nil, err
+			} else if pkg != nil {
+				aliased := aliasDependency(pkg, dependency)
+				completed = append(completed, aliased)
+				t.notify(dependency, aliased)
+				continue
+			}
 			name := dependency.Source
 			if name == "" {
 				name = dependency.Name
@@ -154,6 +162,30 @@ func (t *InstallationTask) tryResolveRemote(ctx context.Context, dep cavefile.De
 				return nil, err
 			}
 			return localPkg, nil
+		}
+	}
+	return nil, nil
+}
+
+// offlineRegistry is a registry that resolves a package without fetching anything, as a local one only looks at the disk.
+type offlineRegistry interface {
+	ResolvesOffline() bool
+}
+
+// tryResolveOffline resolves a dependency through the registries that fetch nothing, which read-only mode may consult: a local dependency is found on disk or not at all, and installing cannot change that.
+func (t *InstallationTask) tryResolveOffline(ctx context.Context, dep cavefile.Dependency) (registry.ResolvedPackage, error) {
+	for _, key := range dependencyKeys(dep) {
+		for _, reg := range t.pkgmanager.registries {
+			if offline, ok := reg.(offlineRegistry); !ok || !offline.ResolvesOffline() {
+				continue
+			}
+			pkgs, err := reg.DiscoverPackageVersions(ctx, key, dep.Predicates...)
+			if err != nil {
+				return nil, err
+			}
+			if len(pkgs) > 0 {
+				return pkgs[0].Resolve(ctx)
+			}
 		}
 	}
 	return nil, nil

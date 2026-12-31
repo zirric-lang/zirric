@@ -1,0 +1,6 @@
+mod noresult
+
+import cave
+
+@cave.Package()
+data NoResult {}

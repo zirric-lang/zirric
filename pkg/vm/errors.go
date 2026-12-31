@@ -25,6 +25,27 @@ func errWrongArgCount(what string, want int, got int) error {
 	return fmt.Errorf("%s: wrong number of arguments: want=%d, got=%d", what, want, got)
 }
 
+// errNotCallable reports a call on a value that is no function, type or attribute.
+func errNotCallable(callee runtime.RuntimeValue) error {
+	if callee == nil {
+		return fmt.Errorf("not callable: nothing cannot be called")
+	}
+	return fmt.Errorf("not callable: %s cannot be called", typeNameOf(callee))
+}
+
+// errNoCaseMatched reports a switch expression with no case for its value, which has nothing to evaluate to.
+func errNoCaseMatched(value runtime.RuntimeValue) error {
+	if value == nil {
+		return fmt.Errorf("no case matched: the switch has no case for nothing, and no _ case")
+	}
+	return fmt.Errorf("no case matched: the switch has no case for %s %s, and no _ case", typeNameOf(value), value.Inspect())
+}
+
+// errNotADictKey reports a value that cannot be a Dict key.
+func errNotADictKey(key runtime.RuntimeValue) error {
+	return fmt.Errorf("not a dict key: %s cannot be a key of a Dict", typeNameOf(key))
+}
+
 // errIndexOutOfBounds reports an index outside what a value holds.
 func errIndexOutOfBounds(what string, index int, length int) error {
 	return fmt.Errorf("%s index %d out of bounds, length is %d", what, index, length)

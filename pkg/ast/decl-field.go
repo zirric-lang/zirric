@@ -36,7 +36,16 @@ func (e DeclField) DeclName() Identifier {
 	return e.Name
 }
 
+// DeclOverview renders the field with its attributes before it, as a field is written on one line.
 func (e DeclField) DeclOverview() string {
+	attributes := ""
+	for _, attribute := range e.Attributes {
+		attributes += attribute.Overview() + " "
+	}
+	return attributes + e.signature()
+}
+
+func (e DeclField) signature() string {
 	if len(e.Parameters) == 0 {
 		if e.TypeHint != nil {
 			return fmt.Sprintf("%s: %s", e.Name, e.TypeHint.TypeExpression())

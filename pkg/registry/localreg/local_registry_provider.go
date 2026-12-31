@@ -23,6 +23,11 @@ func New() *LocalRegistry {
 	return &LocalRegistry{}
 }
 
+// ResolvesOffline tells the package manager that this registry only reads the disk, so it may be asked even where nothing is to be fetched.
+func (r *LocalRegistry) ResolvesOffline() bool {
+	return true
+}
+
 func (r *LocalRegistry) Discover(ctx context.Context) ([]registry.ResolvedPackage, error) {
 	if err := ctx.Err(); err != nil {
 		return nil, err

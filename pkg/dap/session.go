@@ -509,7 +509,7 @@ func testTarget(args LaunchArguments) (target, error) {
 		if from, err = filepath.Abs(from); err != nil {
 			return target{}, err
 		}
-		root = projectRootOf(from)
+		root = orchestra.ProjectRootOf(from)
 	}
 	root, err = filepath.Abs(root)
 	if err != nil {
@@ -552,7 +552,7 @@ func locateProgram(program string, cwd string) (string, string, error) {
 	}
 	root := cwd
 	if root == "" {
-		root = projectRootOf(abs)
+		root = orchestra.ProjectRootOf(abs)
 	}
 	root, err = filepath.Abs(root)
 	if err != nil {
@@ -563,22 +563,6 @@ func locateProgram(program string, cwd string) (string, string, error) {
 		return "", "", fmt.Errorf("%s lies outside the project at %s", program, root)
 	}
 	return root, filepath.ToSlash(rel), nil
-}
-
-// projectRootOf is the nearest directory holding a Cavefile, or else the program's own directory.
-func projectRootOf(program string) string {
-	start := program
-	if info, err := os.Stat(program); err != nil || !info.IsDir() {
-		start = filepath.Dir(program)
-	}
-	for dir := start; ; dir = filepath.Dir(dir) {
-		if _, err := os.Stat(filepath.Join(dir, orchestra.DefaultCavefileName)); err == nil {
-			return dir
-		}
-		if parent := filepath.Dir(dir); parent == dir {
-			return start
-		}
-	}
 }
 
 func programArgv(program string, args []string) []string {

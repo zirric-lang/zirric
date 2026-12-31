@@ -10,7 +10,7 @@ import "code.knabel.dev/zirric-lang/zirric/pkg/ast"
 func (a *Analyzer) assignTypeSymbols(module *ast.ContextModule) {
 	funcSym := module.Symbols.Lookup("Func", nil)
 
-	for _, sym := range module.Symbols.Symbols {
+	for _, sym := range ast.Sorted(module.Symbols.Symbols) {
 		if sym == nil || sym.Decl == nil {
 			continue
 		}

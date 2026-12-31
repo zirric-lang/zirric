@@ -50,7 +50,7 @@ func (sf *SourceFile) Add(globalStmt Statement) {
 }
 
 func (sf SourceFile) EnumerateChildNodes(action func(child Node)) {
-	for _, sym := range sf.Decls.Symbols {
+	for _, sym := range Sorted(sf.Decls.Symbols) {
 		if sym.Decl == nil {
 			continue
 		}
@@ -58,7 +58,7 @@ func (sf SourceFile) EnumerateChildNodes(action func(child Node)) {
 		sym.Decl.EnumerateChildNodes(action)
 	}
 	if sf.Decls != nil && sf.Decls.Parent != nil {
-		for _, sym := range sf.Decls.Parent.Symbols {
+		for _, sym := range Sorted(sf.Decls.Parent.Symbols) {
 			if sym.Decl == nil {
 				continue
 			}

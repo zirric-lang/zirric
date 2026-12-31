@@ -85,3 +85,26 @@ func TestAnUnclosedIndexIsReportedWhereItOpened(t *testing.T) {
 	}
 	t.Errorf("expected an unclosed index error on line 2, got %v", errs)
 }
+
+func TestAnInvalidAssignmentLeavesNoStatementInAForExpression(t *testing.T) {
+	module := ast.MakeContextModule(registry.LogicalURI("test"))
+	l, err := lexer.New(staticmodule.NewSourceString("testing:///test.zirr", "const ys = for x <- [1] { x + 1 = 2 }\n"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	p := parser.NewSourceParser(l, module.Decls, "test.zirr")
+	p.ParseSourceFile()
+	if len(p.Errors()) == 0 {
+		t.Fatal("expected the invalid target to be reported")
+	}
+	sym := module.Decls.Symbols["ys"]
+	if sym == nil {
+		t.Fatal("expected ys to be declared")
+	}
+	expr := sym.Decl.(*ast.DeclConstant).Value.(ast.ExprFor)
+	for i, stmt := range expr.Body.Stmts {
+		if assign, ok := stmt.(*ast.StmtAssign); ok && assign == nil {
+			t.Errorf("statement %d is a nil assignment, which later passes would dereference", i)
+		}
+	}
+}

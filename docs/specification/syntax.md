@@ -80,7 +80,7 @@ STAR_ASSIGN    = "*=";   SLASH_ASSIGN = "/=";
 PERCENT_ASSIGN = "%=";
 
 COLON    = ":";     DOT      = ".";     COMMA    = ",";
-AT       = "@";
+AT       = "@";     SEMICOLON = ";";
 
 QDOT     = "?.";    BANGDOT  = "!.";
 QQ       = "??";    BANGBANG = "!!";
@@ -126,7 +126,7 @@ See [Expressions § Operators](/specification/expressions#operators) for semanti
 A source file begins with an optional shebang line, then the module declaration, followed by top-level declarations.
 
 ```ebnf
-SourceFile = [shebang], Module, {TopLevelDeclaration};
+SourceFile = [shebang], Module, [";"], {TopLevelDeclaration, [";"]};
 
 shebang = "#!", {any_inline_char}, newline;
 
@@ -287,6 +287,8 @@ IndexExpr  = Expression, "[", Expression, "]";
 Arguments = Expression, {",", Expression};
 ```
 
+The `(` of a call and the `[` of an index must be on the same line as the end of the expression they apply to. A `(` or `[` that starts a line begins a new expression, a group or a list, so a list literal can end a function body after any line. A `.`, `?.` or `!.` may start a line and continues the expression before it.
+
 `?.` and `!.` read a field the same way `.` does, but only once the value they sit on turns out to be readable. See [Expressions § Guarded Member Access](/specification/expressions#guarded-member-access).
 
 ### Closures
@@ -323,12 +325,14 @@ Only `var` bindings and mutable locations accept assignment. A guarded access (`
 Statements appear inside blocks. Most expressions can also be used as statements.
 
 ```ebnf
-Block = {Statement};
+Block = {Statement, [";"]};
 
 Statement = ScopeLevelDeclaration | Return | If | For | SwitchStmt | Expression;
 
 ScopeLevelDeclaration = Function | Const | Var;
 ```
+
+Statements need no separator: one ends where its grammar does, so `const a = 1 const b = 2` is two of them. A `;` may follow any statement, at the top level as in a block, to let two share a line more readably: `const a = 1; const b = 2`. It is only a separator: a `;` with no statement before it, as at the start of a block or doubled, is a syntax error, and the members of `data`, `union` and `attr` are separated by newlines or commas, never by `;`.
 
 `data`, `union`, `attr`, `extern` and `import` are top-level forms only. The parser shares one routine across both positions, so writing one inside a block is rejected after parsing rather than at it. See [Declarations](/specification/declarations) for the position each form is valid in.
 

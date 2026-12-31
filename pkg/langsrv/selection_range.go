@@ -5,6 +5,7 @@ import (
 
 	"code.knabel.dev/zirric-lang/zirric/pkg/ast"
 	"code.knabel.dev/zirric-lang/zirric/pkg/registry"
+	"code.knabel.dev/zirric-lang/zirric/pkg/token"
 	"github.com/tliron/glsp"
 	protocol "github.com/tliron/glsp/protocol_3_16"
 )
@@ -73,7 +74,8 @@ func tokenSpan(node ast.Node, file string) (span, bool) {
 	s := span{start: -1}
 	add := func(n ast.Node) {
 		tok := n.TokenLiteral()
-		if tok.Source == nil || tok.Source.File != file || tok.Literal == "" {
+		// A token with no literal was made up by the parser, except an empty string, whose literal is its empty contents.
+		if tok.Source == nil || tok.Source.File != file || (tok.Literal == "" && tok.Type != token.STRING) {
 			return
 		}
 		if s.start < 0 || tok.Source.Offset < s.start {

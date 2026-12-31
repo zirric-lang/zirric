@@ -6,7 +6,7 @@ func (a *Analyzer) assignLocalIDs(module *ast.ContextModule) {
 	if module == nil {
 		return
 	}
-	seen := map[*ast.ExprFunc]struct{}{}
+	seen := map[any]struct{}{}
 
 	for _, file := range module.Files {
 		if file == nil || file.Symbols == nil {
@@ -14,22 +14,26 @@ func (a *Analyzer) assignLocalIDs(module *ast.ContextModule) {
 		}
 		counter := 0
 		assignLocalIDsInBlock(file.Symbols, &counter, file.Statements, seen)
-		for _, sym := range file.Symbols.Symbols {
+		for _, sym := range ast.Sorted(file.Symbols.Symbols) {
 			if sym == nil || sym.Decl == nil {
 				continue
 			}
 			assignLocalIDsInDecl(file.Symbols, &counter, sym.Decl, seen)
+			recordLocalSlots(sym, counter)
 		}
+		file.Symbols.LocalSlots = max(file.Symbols.LocalSlots, counter)
 	}
 
 	if module.Symbols != nil {
 		counter := 0
-		for _, sym := range module.Symbols.Symbols {
+		for _, sym := range ast.Sorted(module.Symbols.Symbols) {
 			if sym == nil || sym.Decl == nil {
 				continue
 			}
 			assignLocalIDsInDecl(module.Symbols, &counter, sym.Decl, seen)
+			recordLocalSlots(sym, counter)
 		}
+		module.Symbols.LocalSlots = max(module.Symbols.LocalSlots, counter)
 	}
 
 	walkNode(module, func(node ast.Node) {
@@ -45,7 +49,14 @@ func (a *Analyzer) assignLocalIDs(module *ast.ContextModule) {
 	})
 }
 
-func assignFunctionLocals(fn *ast.ExprFunc, seen map[*ast.ExprFunc]struct{}) {
+// recordLocalSlots notes that the slots below counter may be used in the frame computing sym's value; the counter runs on across declarations, so this may reserve more than the value itself uses, never less.
+func recordLocalSlots(sym *ast.Symbol, counter int) {
+	for _, s := range []*ast.Symbol{sym, sym.Original()} {
+		s.LocalSlots = max(s.LocalSlots, counter)
+	}
+}
+
+func assignFunctionLocals(fn *ast.ExprFunc, seen map[any]struct{}) {
 	if fn == nil || fn.Symbols == nil {
 		return
 	}
@@ -54,9 +65,10 @@ func assignFunctionLocals(fn *ast.ExprFunc, seen map[*ast.ExprFunc]struct{}) {
 		assignLocalSymbol(fn.Symbols, param.Name.Value, &counter)
 	}
 	assignLocalIDsInBlock(fn.Symbols, &counter, fn.Impl, seen)
+	fn.Symbols.LocalSlots = counter
 }
 
-func assignLocalIDsInDecl(symbols *ast.SymbolTable, counter *int, decl ast.Decl, seen map[*ast.ExprFunc]struct{}) {
+func assignLocalIDsInDecl(symbols *ast.SymbolTable, counter *int, decl ast.Decl, seen map[any]struct{}) {
 	switch d := decl.(type) {
 	case *ast.DeclVariable:
 		assignLocalIDsInExpr(symbols, counter, d.Value, seen)
@@ -74,13 +86,13 @@ func assignLocalIDsInDecl(symbols *ast.SymbolTable, counter *int, decl ast.Decl,
 	}
 }
 
-func assignLocalIDsInBlock(symbols *ast.SymbolTable, counter *int, block ast.Block, seen map[*ast.ExprFunc]struct{}) {
+func assignLocalIDsInBlock(symbols *ast.SymbolTable, counter *int, block ast.Block, seen map[any]struct{}) {
 	for _, stmt := range block {
 		assignLocalIDsInStmt(symbols, counter, stmt, seen)
 	}
 }
 
-func assignLocalIDsInStmt(symbols *ast.SymbolTable, counter *int, stmt ast.Statement, seen map[*ast.ExprFunc]struct{}) {
+func assignLocalIDsInStmt(symbols *ast.SymbolTable, counter *int, stmt ast.Statement, seen map[any]struct{}) {
 	switch s := stmt.(type) {
 	case *ast.DeclVariable:
 		if s.ExportScope() == ast.ExportScopeLocal {
@@ -128,7 +140,7 @@ func assignLocalIDsInStmt(symbols *ast.SymbolTable, counter *int, stmt ast.State
 	}
 }
 
-func assignLocalIDsInExpr(symbols *ast.SymbolTable, counter *int, expr ast.Expr, seen map[*ast.ExprFunc]struct{}) {
+func assignLocalIDsInExpr(symbols *ast.SymbolTable, counter *int, expr ast.Expr, seen map[any]struct{}) {
 	if expr == nil {
 		return
 	}
@@ -147,31 +159,42 @@ func assignLocalIDsInExpr(symbols *ast.SymbolTable, counter *int, expr ast.Expr,
 		assignLocalIDsInExprFor(e, symbols, counter, seen)
 		return
 	}
+	// EnumerateChildNodes yields every descendant, so each is handled where it is met, without walking below it again.
 	expr.EnumerateChildNodes(func(child ast.Node) {
-		if subExpr, ok := child.(ast.Expr); ok {
-			assignLocalIDsInExpr(symbols, counter, subExpr, seen)
-			return
-		}
-		if stmt, ok := child.(ast.Statement); ok {
-			assignLocalIDsInStmt(symbols, counter, stmt, seen)
-			return
-		}
-		if decl, ok := child.(ast.Decl); ok {
-			if fnDecl, ok := decl.(*ast.DeclFunc); ok {
-				if fnDecl.Impl == nil {
-					return
-				}
-				if _, ok := seen[fnDecl.Impl]; ok {
-					return
-				}
-				seen[fnDecl.Impl] = struct{}{}
-				assignFunctionLocals(fnDecl.Impl, seen)
-			}
-		}
+		assignLocalIDsAt(symbols, counter, child, seen)
 	})
 }
 
-func assignLocalIDsInExprFor(node *ast.ExprFor, symbols *ast.SymbolTable, counter *int, seen map[*ast.ExprFunc]struct{}) {
+// assignLocalIDsAt handles one node met while enumerating an expression's descendants: a scope it opens is handled whole, anything else only for the name it declares.
+func assignLocalIDsAt(symbols *ast.SymbolTable, counter *int, node ast.Node, seen map[any]struct{}) {
+	switch n := node.(type) {
+	case *ast.ExprFunc, ast.ExprFor, *ast.ExprFor:
+		assignLocalIDsInExpr(symbols, counter, n.(ast.Expr), seen)
+	case *ast.DeclVariable:
+		if n.ExportScope() == ast.ExportScopeLocal {
+			assignLocalSymbol(symbols, n.Name.Value, counter)
+		}
+	case *ast.DeclConstant:
+		if n.ExportScope() == ast.ExportScopeLocal {
+			assignLocalSymbol(symbols, n.Name.Value, counter)
+		}
+	case ast.StmtFor:
+		if n.CollectionIdent != nil {
+			assignLocalSymbol(symbols, n.CollectionIdent.Value, counter)
+		}
+	case *ast.DeclFunc:
+		if n.Impl == nil {
+			return
+		}
+		if _, ok := seen[n.Impl]; ok {
+			return
+		}
+		seen[n.Impl] = struct{}{}
+		assignFunctionLocals(n.Impl, seen)
+	}
+}
+
+func assignLocalIDsInExprFor(node *ast.ExprFor, symbols *ast.SymbolTable, counter *int, seen map[any]struct{}) {
 	if node == nil {
 		return
 	}

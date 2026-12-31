@@ -15,6 +15,12 @@ const name = "Zirric"
 
 **Scoping.** `const` may appear at top level (module scope) or inside a block (lexical scope). Top-level constants are visible to the entire module and to importers. Local constants are visible from the point of declaration to the end of the enclosing block.
 
+**Initialization.** A local constant has no value until its initializer is done, so reading it directly in its initializer is a compile error. A closure in the initializer may refer to it, because the closure runs later, so a local closure can call itself:
+
+```zirric
+const fact = fn(n) { return if n < 2 { 1 } else { fact(n - 1) * n } }
+```
+
 **Closure capture.** When a closure captures a `const`, it captures the value directly. The captured value is immutable and does not require an indirection cell.
 
 | Context    | Valid | Visibility |
@@ -32,7 +38,7 @@ var count = 0
 count = count + 1
 ```
 
-**Scoping.** Same rules as `const`: top-level or local. The `_ = expr` form discards the result, which is useful for calling functions for their side effects.
+**Scoping.** Same rules as `const`: top-level or local, and a local variable cannot be read in its own initializer either.
 
 **Closure capture.** When a closure captures a `var`, the compiler wraps it in an upvalue cell. Both the enclosing scope and the closure share a reference to the same cell, so mutations from either side are visible to the other. See [Expressions § Closures](/specification/expressions#closures) for details.
 
@@ -60,7 +66,7 @@ fn add(a: Int, b: Int) -> Int {
 }
 ```
 
-**Scoping.** Functions can be declared at top level or inside a block. Local functions capture variables from enclosing scopes (see [Expressions § Closures](/specification/expressions#closures)).
+**Scoping.** Functions can be declared at top level or inside a block. A local function is visible in the function body that declares it, so local functions may call themselves and each other; it is not visible elsewhere in the module, and two functions may each declare a local function of the same name. A local function that captures values of its enclosing function holds them from its declaration on, so it is a compile error to use it directly before its declaration; a function declared later may still call it. Local functions capture variables from enclosing scopes (see [Expressions § Closures](/specification/expressions#closures)).
 
 Functions are first-class values. A declared function can be passed as an argument, stored in a variable, or returned from another function.
 
@@ -336,6 +342,8 @@ import xprelude = future.prelude
 **Alias.** The last segment of the path is the default alias. An explicit alias can be provided with `alias = path`.
 
 **Member imports.** Specific members can be imported directly into scope with `{ Name, OtherName }`. Without member imports, declarations are accessed through the module alias (e.g. `tasks.Call`).
+
+**Variables.** A variable a module exports is the variable itself however it is reached: through the alias (`lib.counter`), a member import, or the module passed around as a value. Once the module changes it, every one of them reads the new value.
 
 **Prelude.** The `prelude` module is automatically available — its members can be used without an explicit import.
 

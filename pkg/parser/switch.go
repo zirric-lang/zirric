@@ -125,7 +125,11 @@ func (p *Parser) parseSwitchCaseBlock(pos StatementPosition) ast.Block {
 		blockPos = IN_FOR
 	}
 
+	afterStatement := false
 	for !p.curIs(token.RBRACE, token.CASE, token.EOF) {
+		if p.skipSeparator(&afterStatement) {
+			continue
+		}
 		stmt, decls := p.parseAnnotatedStatementDeclaration(blockPos)
 		if len(decls) > 0 {
 			p.errStatementMisplaced(blockPos)

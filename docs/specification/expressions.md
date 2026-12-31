@@ -26,7 +26,7 @@ false // Bool
 
 **Array literals** create a new `Array` value. Elements are evaluated left to right.
 
-**Dict literals** create a new `Dict` value. Keys and values are evaluated left to right. Keys must be primitive values — `String`, `Int`, `Float`, `Bool`, `Char` or `Byte`; `String` is by far the most common. An `Array` or a `Dict` cannot be a key.
+**Dict literals** create a new `Dict` value. Keys and values are evaluated left to right, and a key written twice keeps its last value. A key is a primitive value — `String`, `Int`, `Float`, `Bool`, `Char` or `Byte`; `String` is by far the most common — or a `data` value. A data key is found by any data value equal to it, that is of the same type with equal fields, as `==` compares them; the Dict keeps a copy of a data key as it was stored, and hands out copies from `keys()`, so changing a field of the value afterwards changes which entry that value finds, never the entry itself. An `Array` or a `Dict` cannot be a key: using one as a key, in a literal, a read or a write, is a runtime error.
 
 See [Type System](/specification/typesystem) for details on each type.
 
@@ -111,6 +111,10 @@ greet("World")
 add(1, 2)
 ```
 
+The `(` must be on the callee's line; a `(` that starts a line begins a new expression. The arguments themselves may span lines.
+
+Calling a value that is not a function, a data type or an attribute is a runtime error.
+
 Constructor calls for `data` types follow the same syntax — the type name is called as a function with positional arguments matching the field order.
 
 ```zirric
@@ -176,6 +180,15 @@ const dict = ["a": 1]
 dict["a"] // 1
 ```
 
+The `[` must be on the line of the value it indexes. A `[` that starts a line begins a list literal instead:
+
+```zirric
+fn pair() -> [String] {
+	const first = ["a", "b"][0]
+	["x", first] // the function's result, not an index into first
+}
+```
+
 ## Assignment
 
 Assignment uses `=` and is only valid for mutable locations:
@@ -186,7 +199,7 @@ Assignment uses `=` and is only valid for mutable locations:
 
 Assigning to a `const` binding is a compile error. What a `const` _holds_ stays mutable, though: `const p = Person("Alice", 30)` then `p.name = "Bob"` is allowed, because it is the field being written and not the binding.
 
-The discard pattern `_ = expr` evaluates `expr` and discards the result.
+There is no discard target: `_ = expr` is a syntax error. An expression written as a statement of its own is evaluated and its result dropped, which is how a function is called for its side effects.
 
 A guarded access is not an assignment target: `user?.name = "Bob"` is a compile error, since `?.` and `!.` may produce no field to assign to.
 
@@ -345,7 +358,7 @@ for {
 
 ### For expression
 
-A `for` expression collects the values produced by its body into an `Array`. The body is a single expression. `continue` skips a value (does not add to the result). `break` ends collection early. `return` is not allowed.
+A `for` expression collects the values produced by its body into an `Array`. The body may begin with `const` and `var` declarations. After them, each expression written as a statement adds its value to the result, an assignment changes its target and adds nothing, and `if` and `switch` choose which of these run. `continue` skips the rest of the body for this element, and `break` ends collection early. `return` is not allowed.
 
 ```zirric
 const doubled = for n <- [1, 2, 3] {
@@ -361,6 +374,13 @@ const odds = for n <- [1, 2, 3, 4] {
 	}
 }
 // odds is [1, 3]
+
+var total = 0
+const runningTotals = for n <- [1, 2, 3] {
+	total += n
+	total
+}
+// runningTotals is [1, 3, 6], and total is 6
 ```
 
 ### For statement
@@ -397,7 +417,7 @@ Cases are evaluated top to bottom. The first matching case executes.
 
 ### Switch expression
 
-A `switch` expression produces a value. Each case body is a single expression. A `_` wildcard case is required: a switch expression whose cases all fail has no value to produce, and nothing checks the `is` cases for having covered every member of a union — so write the `_` case even where they appear to.
+A `switch` expression produces a value. Each case body is a single expression. A `_` wildcard case is required: a switch expression whose cases all fail has no value to produce, and is a runtime error naming the value. Nothing checks the `is` cases for having covered every member of a union, so write the `_` case even where they appear to.
 
 ```zirric
 const label = switch code {
