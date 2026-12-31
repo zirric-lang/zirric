@@ -30,15 +30,18 @@ func (*OSPlugin) Bind(ctx BindContext, module *ast.SymbolTable, decl *ast.Symbol
 	switch decl.Name {
 	case "stdout":
 		return MakeExternFunc(decl, func(caller VMCaller, args []RuntimeValue) (RuntimeValue, error) {
-			return MakeWriteStream(caller, os.Stdout)
+			return MakeWriteStream(caller, hostStdout())
 		})
 	case "stdin":
 		return MakeExternFunc(decl, func(caller VMCaller, args []RuntimeValue) (RuntimeValue, error) {
+			if r := setStdin(); r != nil {
+				return makeReadStreamOf(caller, newHostReader(r))
+			}
 			return makeReadStreamOf(caller, sharedStdin())
 		})
 	case "stderr":
 		return MakeExternFunc(decl, func(caller VMCaller, args []RuntimeValue) (RuntimeValue, error) {
-			return MakeWriteStream(caller, os.Stderr)
+			return MakeWriteStream(caller, hostStderr())
 		})
 	case "exit":
 		return MakeExternFunc(decl, func(_ VMCaller, args []RuntimeValue) (RuntimeValue, error) {

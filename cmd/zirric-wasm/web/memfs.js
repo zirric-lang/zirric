@@ -35,6 +35,12 @@
 		const newNode = (mode, data) => ({ mode, data: data || new Uint8Array(0), size: data ? data.length : 0, mtime: now(), ino: nextIno++, children: (mode & S_IFMT) === S_IFDIR ? new Set() : null });
 		// Every file and folder by its absolute, clean path.
 		const nodes = new Map([["/", newNode(S_IFDIR | 0o755)]]);
+		// /dev/null: reads end at once, writes go nowhere.
+		const devNull = { mode: 0o020666, data: new Uint8Array(0), size: 0, mtime: now(), ino: nextIno++, children: null, null: true };
+		nodes.set("/dev", newNode(S_IFDIR | 0o755));
+		nodes.get("/").children.add("dev");
+		nodes.set("/dev/null", devNull);
+		nodes.get("/dev").children.add("null");
 		let cwd = "/";
 
 		function clean(path) {
@@ -173,7 +179,7 @@
 				}
 				if ((flags & constants.O_DIRECTORY) && !isDir(node)) throw fail("ENOTDIR", path);
 				if (isDir(node) && (flags & 3) !== 0) throw fail("EISDIR", path);
-				if ((flags & constants.O_TRUNC) && !isDir(node)) {
+				if ((flags & constants.O_TRUNC) && !isDir(node) && !node.null) {
 					node.size = 0;
 					node.mtime = now();
 					dirty.add(path);
@@ -204,6 +210,7 @@
 				const f = fds.get(fd);
 				if (!f) return done(fail("EBADF"));
 				if (isDir(f.node)) return done(fail("EISDIR", f.path));
+				if (f.node.null) return done(null, 0);
 				const pos = position === null || position === undefined ? f.pos : position;
 				const data = contents(f.node);
 				const n = Math.max(0, Math.min(length, data.length - pos));
@@ -219,6 +226,7 @@
 				}
 				const f = fds.get(fd);
 				if (!f) return done(fail("EBADF"));
+				if (f.node.null) return done(null, length);
 				const append = (f.flags & constants.O_APPEND) !== 0;
 				const pos = append ? f.node.size : position === null || position === undefined ? f.pos : position;
 				writeAt(f.node, bytes, pos);
@@ -351,6 +359,7 @@
 				const dirs = [], files = [];
 				for (const [path, node] of nodes) {
 					if (path !== root && !path.startsWith(root === "/" ? "/" : root + "/")) continue;
+					if (node.null || path === "/dev") continue;
 					if (isDir(node)) dirs.push(path);
 					else files.push({ path, mode: node.mode, data: contents(node).slice() });
 				}
