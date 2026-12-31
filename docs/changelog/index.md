@@ -7,9 +7,9 @@ description: Release history of the Zirric programming language.
 
 ::: changelog
 
-== v0.3.0-next
+== v0.3.0
 
-A `(` or `[` starting a line begins a new expression, and fixes for bugs found while building hang. [Full release notes →](/changelog/v0.3.0)
+Zirric moves to GitHub and its standard library to `github.com.zirric_lang.zirric`, a `(` or `[` starting a line begins a new expression, and fixes for bugs found while building hang. [Full release notes →](/changelog/v0.3.0)
 
 == v0.2.2
 

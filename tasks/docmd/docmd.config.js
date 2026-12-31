@@ -467,7 +467,7 @@ module.exports = {
       collapsible: true,
       children: [
         {
-          title: "v0.3.0-next",
+          title: "v0.3.0",
           path: "/changelog/v0.3.0",
           icon: "tag"
         },
