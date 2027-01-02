@@ -462,6 +462,31 @@ func TestATestCanBeDebugged(t *testing.T) {
 	c.finish()
 }
 
+func TestATestRunsWithoutTheModulesAboveIt(t *testing.T) {
+	project := map[string]string{"main.zirr": "mod proj\n\nimport fmt\nimport os\n\nfmt.fprintln(os.stdout(), \"the program ran\")\n"}
+	for path, src := range testProject {
+		project[path] = src
+	}
+	dir := writeProject(t, project)
+	c := serve(t)
+	c.request("initialize", map[string]any{"adapterID": "zirric"})
+	await[*godap.InitializeResponse](c, nil)
+	c.request("launch", map[string]any{"test": "proj.calc._t.testAdds", "cwd": dir})
+	await[*godap.LaunchResponse](c, nil)
+	await[*godap.InitializedEvent](c, nil)
+	c.request("configurationDone", nil)
+	await[*godap.ConfigurationDoneResponse](c, nil)
+	await[*godap.ExitedEvent](c, nil)
+	out := c.output.String()
+	if !strings.Contains(out, "ok 1 proj.calc._t.testAdds") {
+		t.Errorf("expected the test to run, got %q", out)
+	}
+	if strings.Contains(out, "the program ran") {
+		t.Errorf("expected the module proj, which only shares the test's prefix, not to run, got %q", out)
+	}
+	c.finish()
+}
+
 func TestALaunchNeedsAProgramOrATest(t *testing.T) {
 	c := serve(t)
 	c.request("initialize", map[string]any{"adapterID": "zirric"})

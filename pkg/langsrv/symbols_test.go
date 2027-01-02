@@ -275,3 +275,39 @@ func symbolNames(syms []protocol.DocumentSymbol) []string {
 	}
 	return names
 }
+
+func TestDocumentSymbolRangeCoversTheDeclaration(t *testing.T) {
+	src := "fn greet(\n\tname: String,\n) -> String {\n\treturn \"}\\(name)\" // }\n}\n\nconst names = [\n\t\"a\",\n]\n"
+	base := memfs.New()
+	writeFile(t, base, "main.zirr", src)
+	ls := zirricLangserver{
+		docs:     newDocumentStore(),
+		diagURIs: make(map[protocol.DocumentUri]struct{}),
+		openDocs: make(map[string]protocol.DocumentUri),
+	}
+	ls.setFilesystem(base, "/")
+	result, err := ls.textDocumentDocumentSymbol(nil, &protocol.DocumentSymbolParams{
+		TextDocument: protocol.TextDocumentIdentifier{URI: "file:///main.zirr"},
+	})
+	if err != nil {
+		t.Fatalf("textDocumentDocumentSymbol: %v", err)
+	}
+	symbols, _ := result.([]protocol.DocumentSymbol)
+	want := map[string][2]protocol.Position{
+		"greet": {{Line: 0, Character: 0}, {Line: 4, Character: 1}},
+		"names": {{Line: 6, Character: 0}, {Line: 8, Character: 1}},
+	}
+	for _, s := range symbols {
+		w, ok := want[s.Name]
+		if !ok {
+			continue
+		}
+		delete(want, s.Name)
+		if s.Range.Start != w[0] || s.Range.End != w[1] {
+			t.Errorf("%s: range %v-%v, want %v-%v", s.Name, s.Range.Start, s.Range.End, w[0], w[1])
+		}
+	}
+	if len(want) > 0 {
+		t.Errorf("missing symbols %v; got %v", want, symbolNames(symbols))
+	}
+}

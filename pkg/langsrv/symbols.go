@@ -209,7 +209,8 @@ func documentSymbolForDecl(decl ast.Decl, text string) *protocol.DocumentSymbol 
 	nameEnd := nameOffset + len(nameToken.Literal)
 
 	selRange := rangeForOffsets(text, nameOffset, nameEnd)
-	fullRange := rangeForOffsets(text, kwOffset, nameEnd)
+	// The whole declaration, its body included, as editors expect: they tell from it which declaration the cursor is in.
+	fullRange := rangeForOffsets(text, kwOffset, declEnd(text, nameEnd))
 
 	kind := symbolKindForDecl(decl)
 	ds := &protocol.DocumentSymbol{
@@ -294,4 +295,60 @@ func symbolKindForDecl(decl ast.Decl) protocol.SymbolKind {
 	default:
 		return protocol.SymbolKindVariable
 	}
+}
+
+// declEnd is where the declaration whose name ends at from ends: at the first line break outside brackets, or at the end of text.
+// The syntax tree keeps no end positions, so the source is scanned, past strings, their interpolations and comments.
+func declEnd(text string, from int) int {
+	if from < 0 || from > len(text) {
+		return from
+	}
+	depth := 0
+	// The strings open, each inside an interpolation of the one before, by the bracket depth at which each began.
+	var interp []int
+	for i := from; i < len(text); i++ {
+		c := text[i]
+		if len(interp) > 0 && depth == interp[len(interp)-1] {
+			// Inside a string.
+			switch c {
+			case '\\':
+				if i+1 < len(text) && text[i+1] == '(' {
+					depth++
+					i++
+					continue
+				}
+				i++
+			case '"':
+				interp = interp[:len(interp)-1]
+			}
+			continue
+		}
+		switch c {
+		case '"':
+			interp = append(interp, depth)
+		case '/':
+			if i+1 < len(text) && text[i+1] == '/' {
+				for i < len(text) && text[i] != '\n' {
+					i++
+				}
+				i--
+			}
+		case '#':
+			for i < len(text) && text[i] != '\n' {
+				i++
+			}
+			i--
+		case '(', '[', '{':
+			depth++
+		case ')', ']', '}':
+			if depth > 0 {
+				depth--
+			}
+		case '\n':
+			if depth == 0 {
+				return i
+			}
+		}
+	}
+	return len(text)
 }
