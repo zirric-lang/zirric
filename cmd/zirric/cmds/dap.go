@@ -8,8 +8,8 @@ import (
 	"path/filepath"
 	"strings"
 
-	"github.com/go-git/go-billy/v5/osfs"
 	"github.com/spf13/cobra"
+	"github.com/zirric-lang/zirric/pkg/hostfs"
 
 	"github.com/zirric-lang/zirric/pkg/dap"
 	"github.com/zirric-lang/zirric/pkg/diag"
@@ -64,7 +64,7 @@ func dapConfig() dap.Config {
 			if program != "" {
 				name = strings.TrimSuffix(filepath.Base(program), filepath.Ext(program))
 			}
-			return newOrchestra(osfs.New(root), name)
+			return newOrchestra(hostfs.New(root), name)
 		},
 		Describe: func(err error) string {
 			return diag.Render(err, readSourceForDiagnostic)

@@ -6,7 +6,7 @@ import (
 	"path/filepath"
 	"strings"
 
-	"github.com/go-git/go-billy/v5/osfs"
+	"github.com/zirric-lang/zirric/pkg/hostfs"
 	"github.com/zirric-lang/zirric/pkg/registry"
 	"github.com/zirric-lang/zirric/pkg/registry/fsmodule"
 	"github.com/zirric-lang/zirric/pkg/version"
@@ -77,7 +77,7 @@ func (p *localPackage) Resolve(ctx context.Context) (registry.ResolvedPackage, e
 
 func (p *localPackage) ResolveModules() ([]registry.ResolvedModule, error) {
 	baseURI := registry.LogicalURI(registry.CanonicalizeModulePath(filepath.Base(p.path)))
-	fsmods, err := fsmodule.DiscoverModules(baseURI, osfs.New(p.path))
+	fsmods, err := fsmodule.DiscoverModules(baseURI, hostfs.New(p.path))
 	if err != nil {
 		return nil, err
 	}

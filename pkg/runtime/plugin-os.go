@@ -8,7 +8,7 @@ import (
 	"sync"
 	gotime "time"
 
-	"github.com/go-git/go-billy/v5/osfs"
+	"github.com/zirric-lang/zirric/pkg/hostfs"
 
 	"github.com/zirric-lang/zirric/pkg/ast"
 )
@@ -30,15 +30,18 @@ func (*OSPlugin) Bind(ctx BindContext, module *ast.SymbolTable, decl *ast.Symbol
 	switch decl.Name {
 	case "stdout":
 		return MakeExternFunc(decl, func(caller VMCaller, args []RuntimeValue) (RuntimeValue, error) {
-			return MakeWriteStream(caller, os.Stdout)
+			return MakeWriteStream(caller, hostStdout())
 		})
 	case "stdin":
 		return MakeExternFunc(decl, func(caller VMCaller, args []RuntimeValue) (RuntimeValue, error) {
+			if r := setStdin(); r != nil {
+				return makeReadStreamOf(caller, newHostReader(r))
+			}
 			return makeReadStreamOf(caller, sharedStdin())
 		})
 	case "stderr":
 		return MakeExternFunc(decl, func(caller VMCaller, args []RuntimeValue) (RuntimeValue, error) {
-			return MakeWriteStream(caller, os.Stderr)
+			return MakeWriteStream(caller, hostStderr())
 		})
 	case "exit":
 		return MakeExternFunc(decl, func(_ VMCaller, args []RuntimeValue) (RuntimeValue, error) {
@@ -61,7 +64,7 @@ func (*OSPlugin) Bind(ctx BindContext, module *ast.SymbolTable, decl *ast.Symbol
 		})
 	case "fs":
 		return MakeExternFunc(decl, func(caller VMCaller, args []RuntimeValue) (RuntimeValue, error) {
-			return MakeFileSystem(caller, osfs.New("/"))
+			return MakeFileSystem(caller, hostfs.New("/"))
 		})
 	case "cwd":
 		return MakeExternFunc(decl, func(_ VMCaller, _ []RuntimeValue) (RuntimeValue, error) {

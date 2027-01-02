@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <title>Zirric Playground</title>
+    <style>
+    body { font-family: system-ui, sans-serif; margin: 2rem auto; max-width: 60rem; padding: 0 1rem; }
+    textarea, pre { box-sizing: border-box; font: 14px/1.4 ui-monospace, monospace; width: 100%; }
+    textarea { height: 20rem; tab-size: 4; }
+    pre { background: #f4f4f4; min-height: 6rem; padding: .75rem; white-space: pre-wrap; }
+    .err { color: #b00020; }
+    </style>
+  </head>
+  <body>
+    <h1>Zirric Playground</h1>
+    <textarea
+      id="source"
+      spellcheck="false"
+    >import fmt
+import os
+
+const doubled = for n <- [1, 2, 3] { n * 2 }
+fmt.fprintln(os.stdout(), "Hello from the browser: \(doubled)")
+</textarea>
+    <p><button id="run" disabled>Loading…</button> <span id="status"></span></p>
+    <pre id="output"></pre>
+    <script src="wasm_exec.js"></script>
+    <script>
+    const output = document.getElementById("output");
+	const button = document.getElementById("run");
+	const decoder = new TextDecoder();
+	// The program's stdout and stderr arrive through wasm_exec.js's fs polyfill; this is where they are caught.
+	globalThis.fs.writeSync = (fd, buf) => {
+		const span = document.createElement("span");
+		if (fd === 2) span.className = "err";
+		span.textContent = decoder.decode(buf);
+		output.append(span);
+		return buf.length;
+	};
+	const go = new Go();
+	WebAssembly.instantiateStreaming(fetch("zirric.wasm"), go.importObject).then(({ instance }) => {
+		go.run(instance);
+		button.disabled = false;
+		button.textContent = "Run";
+		document.getElementById("status").textContent = `Zirric ${zirric.version}`;
+	});
+	button.addEventListener("click", async () => {
+		output.replaceChildren();
+		button.disabled = true;
+		const error = await zirric.run(document.getElementById("source").value);
+		if (error) {
+			const span = document.createElement("span");
+			span.className = "err";
+			span.textContent = error;
+			output.append(span);
+		}
+		button.disabled = false;
+	});
+	document.getElementById("source").addEventListener("keydown", (e) => {
+		if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) button.click();
+	});
+    </script>
+  </body>
+</html>
